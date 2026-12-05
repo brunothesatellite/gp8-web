@@ -9,7 +9,7 @@
    plafond par fichier, volontairement au-dessus du niveau courant mais très
    en-dessous de l'ancien comportement.
 
-   Niveau courant v1.4.0 (traversée exacte + secours LCS) : 28 mesures / 37 occurrences.
+   Niveau courant v1.4.1 (traversée exacte + secours LCS) : 28 mesures / 37 occurrences.
    Ancien niveau (v1.3.2) : 53 mesures / 87 occurrences.
 
    Usage : node tools/tempo-strict-check.js
