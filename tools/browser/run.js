@@ -193,6 +193,11 @@ async function runCase(ctx, base, file, pick) {
     });
     r.build      = readBuild(logs);
 
+    /* Préparation audio silencieuse : attendre la fin du warm-up avant de
+       cliquer Lecture, sinon le loader bloque le geste ou la calibration
+       stoppe la lecture de test. */
+    await page.waitForFunction(() => !Player.S.warming, null, { timeout: 15000 }).catch(() => {});
+
     /* 5. compteur PASSE-PLAQUES sur le vrai setter d'alphaTab :
           alphaTab définit `playbackSpeed` sur le prototype ; on installe une
           propriété propre qui COMPTE puis DÉLÈGUE — comportement inchangé. */

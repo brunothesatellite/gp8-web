@@ -21,6 +21,7 @@
       countInOn: false,
       playing: false,
       loopOn: false,
+      warming: false,        // préparation audio silencieuse sous le loader
       userSpeed: 1.0,      // vitesse utilisateur (seule écriture de playbackSpeed)
       midiTempo0: null,    // 1er tempo du MIDI PRÉ-CUIT (base de l'overlay de décompte)
       loopRange: null,       // plage A→B en cours (modèle local = vérité)
@@ -234,6 +235,8 @@
         if (hasEmbeddedAudio(score)) {
           RepeatOracle.raise(score,
             alphaTab.midi && alphaTab.midi.MidiFileGenerator, trace);
+        } else {
+          App.holdLoader(false);
         }
         createMix();                 // un modèle neuf pour ce score
         MixSync.suspend();
@@ -367,6 +370,7 @@
     /* -------- Chargement d'un fichier -------- */
     async function loadFile(file, label) {
       S.perf = { t0: performance.now(), name: label || file.name, reported: false };
+      App.holdLoader(true);
       App.loader(true, `Analyse de « ${label || file.name} »…`);
       App.armLoaderWatchdog(label || file.name);
       // On révèle #scoreArea AVANT le render pour qu'alphaTab mesure
@@ -387,13 +391,16 @@
         console.error(e);
         App.showEmptyState();
         App.toast('Impossible de charger ce fichier : ' + e.message, 'error');
+        App.holdLoader(false);
         App.loader(false);
       }
     }
 
     /* -------- Transport -------- */
+    let pendingPlay = false;      // play demandé pendant la préparation audio
     const play      = () => {
       if (!S.api) return;
+      if (S.warming) { pendingPlay = true; return; }
       /* alphaTab ne lance le count-in QUE depuis AlphaSynth.play()
          (l.39959) : un passage de boucle passe par checkForFinish et
          n'y revient jamais → l'overlay ne s'affiche qu'au lancement. */
@@ -402,7 +409,7 @@
       if (willCountIn) App.showCountIn(countInBeats(), countInBeatMs());
     };
     const pause     = () => { if (S.api) S.api.pause(); };
-    const toggle    = () => { if (S.playing) pause(); else play(); };
+    const toggle    = () => { if (S.warming) return; if (S.playing) pause(); else play(); };
     /* alphaTab.stop() pose DÉJÀ le curseur sur `playbackRange.startTick ?? 0`
        (AlphaSynth.stop, l.39999) : forcer `tickPosition = 0` envoyait un
        tick HORS plage A→B. */
@@ -894,8 +901,13 @@
         if (hasEmbeddedAudio(score)) {
           MixSync.build(score);                 // pont axe pré-cuit → axe audio
           applySpeed();                         // vitesse utilisateur (playbackSpeed)
-          ensureMixAudio();                     // branche le <audio> (async, sans toast)
+          ensureMixAudio().then(ok => {         // branche le <audio> (async, sans toast)
+            if (ok) warmUpFirstPlay(score);
+            else App.holdLoader(false);
+          });
           MixSync.onState(S.api && S.api.playerState);
+        } else {
+          App.holdLoader(false);
         }
         applyMix();                             // canaux : mute + volumes non-standard
         if (S.perf) {
@@ -1100,6 +1112,70 @@
         if (ok) { MixSync.start(); MixSync.onState(S.api && S.api.playerState); }
         return ok;
       }).catch(() => false);
+    }
+
+    /* ---------- Préparation silencieuse du premier play ----------
+       Le premier play déclenche dans MixSync une calibration de latence :
+       après ~1 s, si l'écart audio/synthé est de 5 à 150 ms, un seek unique
+       recale la piste. Ce seek s'entend comme une petite saccade dans la
+       première mesure. On le consomme ici, à volume nul, derrière le loader :
+       l'utilisateur ne l'entend pas et son premier play est déjà calibré. */
+    function warmUpFirstPlay(score) {
+      if (!S.api || S.score !== score || !hasEmbeddedAudio(score) ||
+          S.warming || S.playing) {
+        App.holdLoader(false);
+        return;
+      }
+      S.warming = true;
+      App.holdLoader(true);
+      App.loader(true, 'Préparation audio…');
+
+      const master = S.master, audioVol = S.audioVolume;
+      let metVol = 0, countVol = 0;
+      try {
+        metVol = S.api.metronomeVolume;
+        countVol = S.api.countInVolume;
+        S.api.metronomeVolume = 0;
+        S.api.countInVolume = 0;
+      } catch (e) {}
+      S.master = 0;
+      S.audioVolume = 0;
+      applyVolumes();
+
+      try { S.api.stop(); } catch (e) {}
+      try { S.api.play(); } catch (e) {}
+
+      const t0 = performance.now();
+      const finish = () => {
+        if (!S.warming) return;
+        try { S.api.stop(); } catch (e) {}
+        S.master = master;
+        S.audioVolume = audioVol;
+        applyVolumes();
+        try {
+          S.api.metronomeVolume = metVol;
+          S.api.countInVolume = countVol;
+        } catch (e) {}
+        S.warming = false;
+        App.holdLoader(false);
+        App.loader(false);
+        try { S.api.tickPosition = 0; } catch (e) {}
+        trace('préparation audio', 'calibration ' +
+          (MixSync._probe && MixSync._probe().biasCalibrated ? 'OK' : 'non concluante'));
+        if (pendingPlay) {
+          pendingPlay = false;
+          setTimeout(play, 0);
+        }
+      };
+      const check = () => {
+        if (!S.warming) return;
+        if (S.score !== score) { finish(); return; }
+        let calibrated = false;
+        try { calibrated = !!(MixSync._probe && MixSync._probe().biasCalibrated); } catch (e) {}
+        if (calibrated || performance.now() - t0 >= 2000) finish();
+        else setTimeout(check, 60);
+      };
+      setTimeout(check, 60);
     }
 
     /* -------- Boucle --------

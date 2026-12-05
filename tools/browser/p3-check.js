@@ -105,6 +105,7 @@ const T2 = 23040;                 // 3e occurrence
       const a = AudioSync.element;
       return a && a.readyState >= 1 && isFinite(a.duration) && a.duration > 0;
     }, null, { timeout: 30000 }).catch(() => {});
+    await page.waitForFunction(() => !Player.S.warming, null, { timeout: 15000 }).catch(() => {});
 
     await page.evaluate(bar => { Player.S.currentBar = 0; Player.gotoBar(bar); }, BAR);
     await page.waitForTimeout(500);

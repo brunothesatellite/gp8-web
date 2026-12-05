@@ -40,12 +40,21 @@ function syncShortViewport() {
     /* ---------- loader / empty state ---------- */
     let loaderOn  = false;
     let loaderTmr = null;
+    let loaderHold = false;
 
     function loader(on, text) {
+      if (!on && loaderHold) return;          // préparation audio en cours
       loaderOn = !!on;
       $('#loader').classList.toggle('hidden', !on);
       if (text) $('#loaderText').textContent = text;
       if (loaderTmr) { clearTimeout(loaderTmr); loaderTmr = null; }
+    }
+
+    /* Maintient le loader pendant une préparation silencieuse (calibration
+       audio) même si le rendu de la partition est déjà terminé. */
+    function holdLoader(on) {
+      loaderHold = !!on;
+      if (!loaderHold && loaderOn) loader(false);
     }
 
     /* Garde-fou. Depuis que le loader se relève dès la PREMIÈRE portion peinte
@@ -639,7 +648,7 @@ function syncShortViewport() {
     }
 
     return {
-      boot, toast, loader, armLoaderWatchdog, hideEmptyState, showEmptyState,
+      boot, toast, loader, holdLoader, armLoaderWatchdog, hideEmptyState, showEmptyState,
       onScoreLoaded, updatePosition,
       syncPlayBadge, syncMetronome, syncCountIn, showCountIn, hideCountIn, syncLoop, onPlaybackRange,
       refreshMixStates, openDrawer, closeDrawer
