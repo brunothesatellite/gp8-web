@@ -50,6 +50,87 @@
     return !!(score && score.backingTrack && score.backingTrack.rawAudioFile);
   }
 
+  /* Durée réelle de la piste embarquée, sans DOM ni décodeur.
+     MP3 : somme des trames (CBR et VBR). WAV : en-tête RIFF. Renvoie null
+     pour les formats non reconnus, auquel cas aucune queue n'est ajoutée. */
+  function audioDurationMs(raw) {
+    if (!raw) return null;
+    let b;
+    try {
+      if (raw instanceof ArrayBuffer) b = new Uint8Array(raw);
+      else if (raw.buffer instanceof ArrayBuffer) {
+        b = new Uint8Array(raw.buffer, raw.byteOffset || 0, raw.byteLength || raw.buffer.byteLength);
+      } else return null;
+    } catch (e) { return null; }
+    if (!b || b.length < 4) return null;
+
+    /* WAV / RIFF */
+    if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46) {
+      const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+      let off = 12, byteRate = 0;
+      while (off + 8 <= b.length) {
+        const id = String.fromCharCode(b[off], b[off + 1], b[off + 2], b[off + 3]);
+        const size = dv.getUint32(off + 4, true);
+        if (id === 'fmt ' && off + 20 <= b.length) {
+          byteRate = dv.getUint32(off + 16, true);
+        } else if (id === 'data' && byteRate > 0) {
+          return size * 1000 / byteRate;
+        }
+        off += 8 + size + (size & 1);
+      }
+      return null;
+    }
+
+    /* MP3 : ID3v2 puis trames. */
+    let off = 0;
+    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33 && b.length >= 10) {
+      const size = ((b[6] & 0x7f) << 21) | ((b[7] & 0x7f) << 14) |
+        ((b[8] & 0x7f) << 7) | (b[9] & 0x7f);
+      off = 10 + size + ((b[5] & 0x10) ? 10 : 0);
+    }
+    const BR1 = {
+      1: [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 0],
+      2: [0, 32, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320, 384, 0],
+      3: [0, 32, 64, 96, 128, 160, 192, 224, 256, 288, 320, 352, 384, 416, 448, 0]
+    };
+    const BR2 = {
+      1: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0],
+      2: [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160, 0],
+      3: [0, 32, 48, 56, 64, 80, 96, 112, 128, 144, 160, 176, 192, 224, 256, 0]
+    };
+    const SR = { 3: [44100, 48000, 32000], 2: [22050, 24000, 16000], 0: [11025, 12000, 8000] };
+    const SPF = {
+      3: { 1: 1152, 2: 1152, 3: 384 },
+      2: { 1: 576, 2: 1152, 3: 384 },
+      0: { 1: 576, 2: 1152, 3: 384 }
+    };
+    let total = 0, frames = 0, guard = 0;
+    while (off + 4 <= b.length && guard++ < 1000000) {
+      if (b[off] !== 0xff || (b[off + 1] & 0xe0) !== 0xe0) { off++; continue; }
+      const h = b[off + 1];
+      const verBits = (h >> 3) & 3;                  // 3=MPEG1, 2=MPEG2, 0=MPEG2.5
+      const layer = (h >> 1) & 3;                    // 3=I, 2=II, 1=III
+      const bri = (b[off + 2] >> 4) & 15;
+      const sri = (b[off + 2] >> 2) & 3;
+      const pad = (b[off + 2] >> 1) & 1;
+      if (verBits === 1 || layer === 0 || bri === 0 || bri === 15 || sri === 3) { off++; continue; }
+      const ver = verBits === 3 ? 3 : verBits === 2 ? 2 : 0;
+      const br = (ver === 3 ? BR1 : BR2)[layer][bri];
+      const sr = SR[ver][sri];
+      if (!br || !sr) { off++; continue; }
+      const spf = SPF[ver][layer];
+      const frameLen = layer === 3
+        ? Math.floor((ver === 3 ? 12 : 6) * br * 1000 / sr) + pad
+        : Math.floor((ver === 3 ? 144 : 72) * br * 1000 / sr) + pad;
+      if (frameLen < 4 || off + frameLen > b.length) { off++; continue; }
+      total += spf / sr;
+      frames++;
+      off += frameLen;
+    }
+    return frames > 0 && total > 0.1 ? total * 1000 : null;
+  }
+
+
   /* Clés GPIF de Guitar Pro : "mesure.occurrence". */
   function gpKeysOf(score) {
     const keys = new Set();
@@ -125,6 +206,9 @@
       this.previousAlternateEndings = 0;
       this.index = 0;
       this.currentTick = 0;
+      this.currentTempo = score.tempo || 120;
+      this.currentMs = 0;
+      this.startMs = 0;
       this.shouldPlay = true;
       this.afterJump = false;
       this.codaArmed = false;
@@ -139,6 +223,7 @@
     }
     processCurrent() {
       const mb = this.score.masterBars[this.index];
+      this.startMs = this.currentMs;
       let alt = mb.alternateEndings;
       if (alt === 0) alt = this.previousAlternateEndings;
       const rg = mb.repeatGroup;
@@ -157,7 +242,14 @@
         this.previousAlternateEndings = alt;
         this.shouldPlay = (alt & (1 << iteration)) !== 0;
       }
-      if (this.shouldPlay) this.currentTick += mb.calculateDuration();
+      if (this.shouldPlay) {
+        const ticks = mb.calculateDuration();
+        this.currentTick += ticks;
+        const ta = mb.tempoAutomations;
+        const tempo = (ta && ta.length) ? ta[0].value : this.currentTempo;
+        this.currentMs += ticks * 60000 / (tempo * QUARTER);
+        if (ta && ta.length) this.currentTempo = ta[ta.length - 1].value;
+      }
     }
     findTarget(toFind, from, backwardsFirst) {
       const forward = () => {
@@ -277,7 +369,7 @@
         if (walk.shouldPlay) {
           const o = (occ.has(bar.index) ? occ.get(bar.index) : -1) + 1;
           occ.set(bar.index, o);
-          out.push({ bar: bar.index, occ: o });
+          out.push({ bar: bar.index, occ: o, ms: walk.startMs });
         }
         walk.moveNext();
       }
@@ -655,6 +747,42 @@
       }
     }
 
+    /* Queue audio-only : la partition/le plan s'arrête avant la fin du MP3
+       (outro, fade). On ajoute une queue SILENCIEUSE au MIDI jusqu'au
+       ring-out, avec un point de synchro dédié. Le dernier segment MIDI est
+       ainsi du silence étiré, pas les dernières mesures : le curseur reste
+       sur la dernière mesure et le MP3 joue le fade.
+       Politique : on ne le fait que si la queue totale est COURTE (≤ 20 s),
+       et on ne joue que les 4 premières secondes (ring-out/fade typique).
+       Au-delà, c'est du silence de fin de fichier ou un matériau absent de la
+       partition ; allonger le transport n'aurait aucun sens. */
+    const MAX_TAIL_MS = 20000;
+    const PLAY_TAIL_MS = 5000;
+    const totalMs = hasAudio(score) ? audioDurationMs(score.backingTrack.rawAudioFile) : null;
+    if (isFinite(totalMs) && sp.length) {
+      const base = sp[sp.length - 1];
+      const tailMs = totalMs - base.syncTime;
+      if (tailMs > 120 && tailMs <= MAX_TAIL_MS) {
+        const playMs = Math.min(tailMs, PLAY_TAIL_MS);
+        const tempo = context.currentTempo > 0 ? context.currentTempo : (score.tempo || 120);
+        const tailTicks = Math.round(playMs * tempo * QUARTER / 60000);
+        if (tailTicks > 0) {
+          const tp = {};
+          tp.masterBarIndex = previous ? previous.index : 0;
+          tp.masterBarOccurence = lastOcc;
+          tp.synthTick = base.synthTick + tailTicks;
+          tp.synthBpm = tempo;
+          tp.syncBpm = base.syncBpm > 0 ? base.syncBpm : tempo;
+          tp.synthTime = base.synthTime + playMs;
+          tp.syncTime = base.syncTime + playMs;
+          tp.tail = true;
+          sp.push(tp);
+          context.synthTick = tp.synthTick;
+          context.synthTime = tp.synthTime;
+        }
+      }
+    }
+
     if (finish) finish(context.synthTick);
     return context;
   }
@@ -806,7 +934,7 @@
   }
 
   global.RepeatOracle = {
-    install, raise, metrics, walkMaxOcc, h1ShiftsOf, lastReport, notationOf,
+    install, raise, metrics, walkMaxOcc, h1ShiftsOf, lastReport, notationOf, audioDurationMs,
     get walkSeq() { return walkSeq; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

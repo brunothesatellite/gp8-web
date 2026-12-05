@@ -121,7 +121,7 @@ for (const c of CASES) {
   fixEmptyAnacrusis(score);
   RO.raise(score, MFG, null);
   const rawPts = MFG.generateSyncPoints(score) || [];
-  const raw = rawPts.map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime }));
+  const raw = rawPts.map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime, tail: !!p.tail }));
   MixSync.build(score);
 
   const midi = new at.midi.MidiFile();

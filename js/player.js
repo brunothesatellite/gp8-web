@@ -35,10 +35,15 @@
      *  n'est qu'un reflet (App.refreshMixStates()) : aucune décision n'est
      *  prise à partir d'une classe CSS. */
     function createMix() {
+      /* Un fichier avec piste audio embarquée est joué comme dans Guitar Pro :
+         l'enregistrement est la référence, le synthé MIDI ne double pas la
+         piste par défaut (il peut être réactivé dans le mélangeur). Cela évite
+         aussi que le synthé, calé sur les ancres GPIF, ne double la coda. */
+      const muteSynth = !!(S.score && hasEmbeddedAudio(S.score));
       S.mix = {
         display:  'all',      // 'all' | Set des index AFFICHÉS (jamais vide)
         solo:     null,       // null   | index de piste | 'audio'  → UN seul
-        muted:    new Set(),  // index des pistes en mute
+        muted:    new Set(muteSynth ? S.score.tracks.map(t => t.index) : []),
         vol:      new Map(),  // index -> niveau 0..1.5
         audioMute: false
       };
@@ -803,7 +808,7 @@
             const sp = this.syncPoints;
             if (midiFile && sp && sp.length && hasEmbeddedAudio(this._score)) {
               const n = MixSync.prebake(midiFile,
-                sp.map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime })),
+                sp.map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime, tail: !!p.tail })),
                 h.tickShift);
               const nc = syncTickLookupTempo(this.tickLookup, midiFile, h.tickShift);
               trace('tempo', n + ' tempo(s) pré-cuit(s)' +

@@ -155,7 +155,7 @@
       const pts = [];
       for (const p of (raw || [])) {
         if (!p || !isFinite(p.t) || !isFinite(p.a)) continue;
-        pts.push({ tick: isFinite(p.tick) ? p.tick : 0, tNot: p.t, a: p.a });
+        pts.push({ tick: isFinite(p.tick) ? p.tick : 0, tNot: p.t, a: p.a, tail: !!p.tail });
       }
       pts.sort((x, y) => x.tNot - y.tNot);
 
@@ -165,7 +165,6 @@
         points.push(p);
       }
       const n = points.length;
-      let nJump = 0, nOff = 0;
 
       // 1. sauts + pentes partition (brute, puis clampée)
       for (let i = 0; i < n; i++) {
@@ -181,7 +180,8 @@
            (FORWARD_JUMP_MS) : une pente > 3 sur 100-500 ms est un changement
            de tempo adaptatif (intro d'Iron Maiden), pas un trou de plusieurs
            secondes. */
-        const isTail = (i === n - 2);
+        const syntheticTail = n > 1 && !!points[n - 1].tail;
+        const isTail = (i === n - 2) || (syntheticTail && i === n - 3);
         const forwardJump = p.rawNot > JUMP_SLOPE && da > FORWARD_JUMP_MS;
         p.jump = (da < 0) || (!isTail && (p.rawNot < 1 / JUMP_SLOPE || forwardJump));
         p.notSlope = clamp(p.rawNot, SLOPE_MIN, SLOPE_MAX);
@@ -237,7 +237,7 @@
           return 0;
         }
         const raw = (gen.generateSyncPoints(score) || [])
-          .map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime }));
+          .map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime, tail: !!p.tail }));
         const seg = segmentsFrom(raw);   // LA table partagée avec prebake
         points = seg.points; nJump = seg.nJump; nOff = seg.nOff; avgSlope = seg.avgSlope;
         tempoScale = (isFinite(avgSlope) && avgSlope > 0) ? 1 / avgSlope : 1;

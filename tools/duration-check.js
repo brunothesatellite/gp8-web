@@ -255,7 +255,7 @@ for (const file of files) {
     const handler = new at.midi.AlphaSynthMidiFileHandler(midi, true);
     const gen = new at.midi.MidiFileGenerator(score, settings, handler);
     gen.generate();
-    const rawPts = (gen.syncPoints || []).map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime }));
+    const rawPts = (gen.syncPoints || []).map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime, tail: !!p.tail }));
     MixSync.prebake(midi, rawPts, handler.tickShift);
     const shift = handler.tickShift || 0;
     const preCooked = midiDurationMs(midi);

@@ -209,7 +209,7 @@ function midiTimeAtTick(midi, tick) {
 }
 function bakeMixRule(midi, handler, gen) {
   const sp = gen.syncPoints || [];
-  const raw = sp.map(s => ({ tick: s.synthTick, t: s.synthTime, a: s.syncTime }));
+  const raw = sp.map(s => ({ tick: s.synthTick, t: s.synthTime, a: s.syncTime, tail: !!s.tail }));
   const n = MixSync.prebake(midi, raw, handler.tickShift);    // ← CODE LIVRÉ
   const seg = MixSync.segmentsFrom(raw);                      // ← table du PONT
   const pts = seg.points;

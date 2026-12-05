@@ -183,7 +183,7 @@ function analyze(file) {
   const raised = RO.raise(score, MFG, null);
   const report = RO.lastReport();
   const rawPts = MFG.generateSyncPoints(score) || [];
-  const raw = rawPts.map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime }));
+  const raw = rawPts.map(p => ({ tick: p.synthTick, t: p.synthTime, a: p.syncTime, tail: !!p.tail }));
   let gpTotal = 0;
   for (const mb of score.masterBars) gpTotal += (mb.syncPoints || []).length;
 
@@ -272,7 +272,7 @@ function analyze(file) {
     bridge: n, missing, raised, report,
     nTempos, bpm0: preTl.tempos.length ? preTl.tempos[0].bpm : null,
     nativeEnd: nativeTl.endTime, preEnd: preTl.endTime,
-    lastAudio: lastRaw ? lastRaw.syncTime : 0,
+    lastAudio: lastPoint ? lastPoint.a : (lastRaw ? lastRaw.syncTime : 0),
     worstAxis, worstPoint, jumps, off, backJumps, forwardJumps, tailJump, tailAudioMs,
     barMapDiff, barMap, lastT: lastPoint ? lastPoint.t : 0,
     lastA: lastPoint ? lastPoint.a : 0, tempoScale: info.tempoScale

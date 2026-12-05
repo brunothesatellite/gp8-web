@@ -7,12 +7,20 @@
 > 53 / 87 à **28 mesures / 37 occurrences**. Les chiffres Mony du corps
 > ci-dessous sont donc **historiques**.
 >
+> **v1.4.1 (2026-11-28)** : l'export MIDI GP8 donne **168 mesures à
+> 135 BPM (partition)**, et l'export MP3 GP8 à **100 %** dure **292,975 s**
+> (la coda audio y est compressée, comme les ancres GPIF). La webapp garde
+> les **168 mesures et toutes les xN**, cale le MIDI sur l'audio et ajoute un
+> **ring-out de 5 s** : fin **293,1 s**. Le synthé est **muet par défaut**
+> quand une piste audio existe (lecture comme GP8) ; il reste réactivable
+> dans le mélangeur. Voir §3.3.
+>
 > **Statut** : ces points sont **consignés pour analyse ultérieure**, pas corrigés.
 > Ils ne sont pas des régressions de la v1.3.2 : ils étaient déjà présents, ou
 > relèvent d'un désaccord structurel entre la notation et l'audio embarqué.
 >
-> **Version** : v1.4.0 — traversée structurelle générique, plan GPIF exact,
-> budget global des durées anormales.
+> **Version** : v1.4.1 — traversée structurelle générique, plan GPIF exact,
+> queue audio courte, budget global des durées anormales.
 >
 > **Outils** :
 > - `node tools/tempo-outliers.js` : liste les occurrences d'une même mesure
@@ -167,15 +175,31 @@ Les mesures **vides** M.1 et M.2 ont aussi des durées variables (M.2 : 1 773 à
 3 546 ms), mais elles sont inaudibles ; le curseur suit désormais le tempo
 pré-cuit réel (P3 vérifie les 23 occurrences de M.2).
 
-### 3.3 Fin de morceau
+### 3.3 Fin de morceau et vitesse de la coda
 
-- Dernier point GPIF / fin de la webapp : **288,138 s**
-- MP3 : **302,736 s**
-- **14,6 s de MP3 ne sont pas jouées** : la webapp s'arrête après M.39, sur le
-  dernier point GPIF, alors que le MP3 continue. La sonde de fin confirme
-  l'arrêt à ≈ 288 s. À vérifier si cette fin est un outro musical ou du silence.
+- **Export MIDI GP8** : 2 pistes, division 480, **135 BPM constant**,
+  **168 mesures**, fin **322 560 ticks = 298,67 s**. C'est la partition
+  complète, avec toutes les xN (M.36×4, M.37×3, M.39×2).
+- **Export MP3 GP8 à 100 %** : **292,975 s**. La coda audio y est
+  **compressée** comme les ancres GPIF (M.34→M.37 : 5,33 s pour 6 mesures
+  notées), et le fichier est trimé après le fade. C'est la référence de
+  lecture de GP8.
+- **Ancienne erreur** : garder la durée de la partition dans le pont
+  (`segmentsFrom` sans compression) donnait **298,8 s** et faisait jouer la
+  coda à 135 BPM, donc **plus lentement que le MP3 GP8** (sensation de 80 %).
+- **v1.4.1 (28/11/2026)** : le plan garde **168 mesures/xN** ; le MIDI est
+  calé sur l'audio (coda compressée) et une **queue silencieuse de 5 s** est
+  ajoutée après le dernier point (288,138 s). Fin de webapp **293,138 s**,
+  soit **0,16 s** de plus que le MP3 GP8 100 % (292,975 s).
+- Le **synthé MIDI est muet par défaut** quand une piste audio est présente :
+  on entend l'enregistrement, comme dans GP8. Le mélangeur permet de le
+  réactiver ou de le solo. Le curseur continue de parcourir les xN.
+- `sync-coherence --strict`, `duration-check`, `tempo-strict-check` et les
+  tests navigateur restent verts. Pas de dépassement MP3.
+- **Hors périmètre** : les queues > 20 s (ACDC, Blink, F-Zero, Iron Maiden,
+  Come As You Are) ne sont pas ajoutées.
 
-**Renaud (vérifié le 28/11/2026)** : la webapp s'arrête à **≈ 373,3 s**
+**Renaud (vérifié le 28/11/2026)** : la webapp s'arrête à **≈ 372,8 s**
 (MP3 373,176 s) ; le `preEnd` pré-cuit de **374,193 s** n'est pas joué. Il n'y a
 donc **pas de dépassement audible** ; l'écart `preEnd > MP3` est un tail MIDI
 non joué, pas une coupure. `duration-check` reste valide sur l'axe audio.

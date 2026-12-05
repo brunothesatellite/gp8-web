@@ -101,6 +101,19 @@
 > global des durées anormales : **53/87 → 28/37**. `tempo-exceptions.json`
 > supprimé au profit d'un budget global. Cache-busting `?v=1.4.0`.
 > Tests : **11/11 Node**, **18/18 navigateur**, **P3 36/36**.
+>
+> **Lecture comme GP8 / xN v1.4.1 (2026-11-29).** L'export MIDI GP8 donne
+> **168 mesures à 135 BPM** (partition, toutes les xN) ; l'export MP3 GP8 à
+> **100 %** dure **292,975 s**, avec la coda audio compressée comme les ancres
+> GPIF. La webapp garde le plan **168 mesures/xN**, cale le MIDI sur l'audio
+> et ajoute un **ring-out de 5 s** après le dernier point (288,138 s) :
+> fin **293,138 s**, soit 0,16 s de plus que GP8. Le **synthé MIDI est muet
+> par défaut** quand une piste audio est présente (on entend
+> l'enregistrement, comme dans GP8) ; le mélangeur permet de le réactiver.
+> Le curseur continue de parcourir les xN. `duration-check` : pas de
+> dépassement MP3 ; `sync-coherence --strict`, `tempo-strict-check` et les
+> tests navigateur restent verts. Les queues > 20 s restent hors périmètre.
+> Cache-busting `?v=1.4.1`.
 
 Projet : lecteur Guitar Pro **GP8-Web** — alphaTab 1.8.4 vendorisé + piste MP3
 embarquée dans le `.gp`/`.gpx`, avec synchronisation MIDI ↔ MP3.
