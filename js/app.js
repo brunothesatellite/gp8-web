@@ -13,13 +13,25 @@
     let dragging = false;
     let scrubbing = false;
     const UI_MS = 50;   // barre de progression : 20 Hz suffisent (344 Hz avant)
-    const mqDesktop = window.matchMedia('(min-width: 768px)');
-/* miroir exact de la condition CSS `@media (min-width:768px) and (min-height:560px)`
-   (styles.css) : dès que l'écran est court, « Réglages » se replie. */
-const mqShort = window.matchMedia('(max-height: 559px)');
-function syncShortViewport() {
-  if (mqShort.matches) document.body.classList.remove('adv-open');
-}
+    const mqDesktop   = window.matchMedia('(min-width: 768px)');
+    /* miroirs exacts des règles CSS (styles.css). Un seuil de largeur seul
+       ne suffit pas : un téléphone en paysage fait 915×412 (large ET court). */
+    const mqShort     = window.matchMedia('(max-height: 559px)');
+    const mqLandscape = window.matchMedia('(min-width: 640px) and (max-height: 559px)');
+
+    /* ---------- état du panneau unifié (IHM seulement) ---------- */
+    let panelOpen = false;        // mobile : feuille ouverte
+    let activeTab = 'settings';   // mobile : onglet actif
+    let deskSettingsOpen = true;  // desktop : bande Réglages visible
+    let deskTracksOpen = false;   // desktop : colonne Pistes ouverte
+    let accOpen = false;          // mobile : accordéon Affichage déplié
+    let currentView = detectView();
+
+    function detectView() {
+      if (mqDesktop.matches && !mqShort.matches) return 'desktop';
+      if (mqLandscape.matches) return 'landscape';
+      return 'portrait';
+    }
 
     /* ---------- toasts ---------- */
     function toast(msg, type = 'info') {
@@ -104,15 +116,16 @@ function syncShortViewport() {
       const sc  = score || Player.S.score;
       const pct = +$('#speed').value;
       const bpm = sc && isFinite(sc.tempo) && sc.tempo > 0 ? Math.round(sc.tempo) : 0;
-      $('#speedVal').textContent = bpm
-        ? pct + '% · ' + bpm + '→' + Math.round(bpm * pct / 100)
-        : pct + '%';
+      const pctEl = $('#speedPct'), bpmEl = $('#speedBpm');
+      if (pctEl) pctEl.textContent = pct + ' %';
+      if (bpmEl) bpmEl.textContent = bpm
+        ? bpm + ' → ' + Math.round(bpm * pct / 100) + ' BPM'
+        : '';
     }
 
     function onScoreLoaded(score) {
       // titre
       const title = [score.title, score.artist].filter(Boolean).join(' — ') || 'Sans titre';
-      $('#drawerScoreTitle').textContent = title;
       document.title = `${title} · GP8 Player`;
 
       // le mélangeur ne se remplit qu'une fois le score connu
@@ -126,7 +139,6 @@ function syncShortViewport() {
       fillBarSelect($('#loopEnd'),   score.masterBars.length);
       $('#loopStart').disabled = $('#loopEnd').disabled = false;
       refreshSpeedLabel(score);
-      $('#btnApplyLoop').disabled = false;
       $('#btnClearLoop').disabled = true;        // aucune plage au chargement
       $('#loopStart').value = '0';
       $('#loopEnd').value   = String(Math.max(0, Math.min(7, score.masterBars.length - 1)));
@@ -135,7 +147,7 @@ function syncShortViewport() {
       buildTrackList(score);
 
       // boutons
-      ['#btnPlay', '#btnStop', '#btnPrev', '#btnNext', '#btnMetronome', '#btnCountIn', '#btnLoop']
+      ['#btnPlay', '#btnStop', '#btnPrev', '#btnNext', '#btnMetronome', '#btnLoop']
         .forEach(id => $(id).disabled = false);
 
       Player.S.currentBar = 0;
@@ -150,7 +162,7 @@ function syncShortViewport() {
       for (let i = 0; i < count; i++) {
         const o = document.createElement('option');
         o.value = String(i);
-        o.textContent = `Mesure ${i + 1}`;
+        o.textContent = `M. ${i + 1}`;
         sel.appendChild(o);
       }
     }
@@ -164,16 +176,17 @@ function syncShortViewport() {
 
     function mixerRow(key, o) {
       const row = document.createElement('div');
-      row.className = 'flex items-center gap-1.5 rounded-lg px-1 py-1.5 transition hover:bg-white/[.04]';
+      row.className = 'track-row';
       row.dataset.mix = String(key);
       row.innerHTML = `
-        <span class="h-7 w-1.5 shrink-0 rounded-full" style="background:${o.color}"></span>
-        <span class="min-w-0 flex-1 truncate text-[12px] leading-tight text-slate-200"
-              title="${escapeHtml(o.title)}">${escapeHtml(o.label)}</span>
-        ${o.eye ? `<button class="mx-btn" data-act="eye"  title="Afficher ou masquer cette piste — les autres ne changent pas (1, plusieurs ou toutes au choix)">${ICON.eye}</button>` : ''}
-        <button class="mx-btn" data-act="mute" title="Mute : la piste ne sonne pas">${ICON.mute}</button>
-        <button class="mx-btn" data-act="solo" title="Solo : seul cela sonne (un seul à la fois)">${ICON.solo}</button>
-        <input class="mx-vol" type="range" min="0" max="${o.max || 150}" value="${o.value || 100}" title="Niveau (100 % = niveau d'origine)">`;
+        <span class="track-color" style="background:${o.color}"></span>
+        <span class="track-name" title="${escapeHtml(o.title)}">${escapeHtml(o.label)}</span>
+        ${o.eye
+          ? `<button class="mx-btn" type="button" data-act="eye" title="Afficher ou masquer cette piste — les autres ne changent pas (1, plusieurs ou toutes au choix)" aria-label="Afficher ou masquer la piste">${ICON.eye}</button>`
+          : `<span class="mx-spacer" aria-hidden="true"></span>`}
+        <button class="mx-btn" type="button" data-act="mute" title="Mute : la piste ne sonne pas" aria-label="Mute">${ICON.mute}</button>
+        <button class="mx-btn" type="button" data-act="solo" title="Solo : seul cela sonne (un seul à la fois)" aria-label="Solo">${ICON.solo}</button>
+        <input class="mx-vol range" type="range" min="0" max="${o.max || 150}" value="${o.value || 100}" title="Niveau (100 % = niveau d'origine)" aria-label="Niveau ${escapeHtml(o.title)}">`;
       return row;
     }
 
@@ -275,12 +288,19 @@ function syncShortViewport() {
     }
 
     /* ---------- badges ---------- */
+    function setPressed(el, on) {
+      if (!el) return;
+      el.classList.toggle('is-on', !!on);
+      if (el.hasAttribute('aria-pressed') || el.tagName === 'BUTTON') {
+        el.setAttribute('aria-pressed', String(!!on));
+      }
+    }
     function syncPlayBadge(playing) {
       $('#btnPlay').classList.toggle('is-on', playing);
     }
     function syncMetronome(on, synthActive) {
       const b = $('#btnMetronome');
-      b.classList.toggle('is-on', !!on);
+      setPressed(b, on);
       b.disabled = !synthActive;
       b.title = synthActive ? 'Métronome (M)' : 'Métronome indisponible en mode piste audio';
     }
@@ -316,13 +336,26 @@ function syncShortViewport() {
     }
 
     function syncCountIn(on, synthActive) {
-      const b = $('#btnCountIn');
-      b.classList.toggle('is-on', !!on);
-      b.disabled = !synthActive;
-      b.title = synthActive ? 'Délai de 4 temps avant lecture' : 'Décompte indisponible en mode piste audio';
+      const cb = $('#chkCountIn');
+      const wrap = $('#countInWrap');
+      if (!cb) return;
+      cb.checked = !!on;
+      cb.disabled = !synthActive;
+      if (wrap) {
+        wrap.classList.toggle('is-disabled', !synthActive);
+        wrap.title = synthActive
+          ? 'Décompte de 4 temps avant lecture'
+          : 'Décompte indisponible en mode piste audio';
+      }
     }
     function syncLoop(on) {
-      $('#btnLoop').classList.toggle('is-on', !!on);
+      const b = $('#btnLoop');
+      setPressed(b, on);
+      const chip = $('#loopStatus');
+      if (chip) {
+        chip.textContent = on ? 'Active' : 'Inactive';
+        chip.classList.toggle('off', !on);
+      }
     }
 
     /* ---- Boucle A→B : tout ce qui vient d'alphaTab ------------------
@@ -460,31 +493,98 @@ function syncShortViewport() {
       $$('input[type=range]').forEach(paintRange);
     }
 
-    /* ---------- drawer : PART DU FLUX, il ne recouvre rien ----------
-     *  Le tiroir est un membre du flex #stage : s'ouvrir l'agrandit et
-     *  #viewport se rétracte. Aucun backdrop — la fermeture est manuelle
-     *  (✕ ou Échap) et AUCUNE interaction avec le contenu ne le referme. */
-    function openDrawer() {
-      document.body.classList.add('drawer-open');
-      syncDrawerBtn();
-      reflowScore();
-    }
-    function closeDrawer() {
-      document.body.classList.remove('drawer-open');
-      syncDrawerBtn();
-      reflowScore();
-    }
-    function toggleDrawer() {
-      if (document.body.classList.contains('drawer-open')) closeDrawer(); else openDrawer();
-    }
-    function syncDrawerBtn() {
-      const b = $('#btnMixer');
-      if (b) b.classList.toggle('is-on', document.body.classList.contains('drawer-open'));
-    }
+    /* ---------- panneau unifié : membre du flux, ne recouvre rien ----------
+     *  Mobile portrait : feuille sous la partition, au-dessus du transport.
+     *  Mobile paysage : colonne droite (la partition se rétracte en largeur).
+     *  Desktop : #stage et #panel passent en display:contents ; la bande
+     *  Réglages et la colonne Pistes sont placées par la grille CSS.
+     *  Un seul état UI (panneau / onglets), aucune décision moteur ici. */
     /* alphaTab re-mesure son conteneur quand la largeur change ; on relance
        le layout à la main au cas où le ResizeObserver ne se déclencherait pas. */
     function reflowScore() {
       setTimeout(() => window.dispatchEvent(new Event('resize')), 90);
+    }
+    function reflowIfWidthChanges() {
+      if (currentView === 'landscape' || currentView === 'desktop') reflowScore();
+    }
+    function syncAccordion() {
+      const btn = $('#accBtn'), body = $('#accBody'), adv = $('#advanced');
+      if (!btn || !body) return;
+      const open = currentView === 'desktop' ? true : accOpen;
+      btn.setAttribute('aria-expanded', String(open));
+      body.hidden = !open;
+      if (adv) adv.classList.toggle('acc-open', currentView !== 'desktop' && accOpen);
+    }
+    function syncPanel() {
+      const panel = $('#panel');
+      const adv = $('#advanced');
+      const drw = $('#drawer');
+      const tabS = $('#tabBtnSettings'), tabT = $('#tabBtnTracks');
+      if (currentView === 'desktop') {
+        if (panel) panel.hidden = false;
+        if (adv) adv.hidden = !deskSettingsOpen;
+        if (drw) drw.hidden = !deskTracksOpen;
+        setPressed($('#btnMore'), deskSettingsOpen);
+        setPressed($('#btnMixer'), deskTracksOpen);
+      } else {
+        if (panel) panel.hidden = !panelOpen;
+        if (adv) adv.hidden = !(panelOpen && activeTab === 'settings');
+        if (drw) drw.hidden = !(panelOpen && activeTab === 'tracks');
+        setPressed($('#btnMore'), panelOpen && activeTab === 'settings');
+        setPressed($('#btnMixer'), panelOpen && activeTab === 'tracks');
+        if (tabS) {
+          tabS.classList.toggle('is-active', activeTab === 'settings');
+          tabS.setAttribute('aria-selected', String(activeTab === 'settings'));
+        }
+        if (tabT) {
+          tabT.classList.toggle('is-active', activeTab === 'tracks');
+          tabT.setAttribute('aria-selected', String(activeTab === 'tracks'));
+        }
+      }
+    }
+    function syncView() {
+      const next = detectView();
+      const changed = next !== currentView;
+      currentView = next;
+      document.body.dataset.view = currentView;
+      syncPanel();
+      syncAccordion();
+      if (changed) reflowScore();
+    }
+    function togglePanelTab(tab) {
+      if (panelOpen && activeTab === tab) panelOpen = false;
+      else { panelOpen = true; activeTab = tab; }
+      syncPanel();
+      reflowIfWidthChanges();
+    }
+    function closePanels() {
+      if (currentView === 'desktop') {
+        deskSettingsOpen = false;
+        deskTracksOpen = false;
+      } else {
+        panelOpen = false;
+      }
+      syncPanel();
+      reflowIfWidthChanges();
+    }
+    function openDrawer() {
+      if (currentView === 'desktop') deskTracksOpen = true;
+      else { panelOpen = true; activeTab = 'tracks'; }
+      syncPanel();
+      reflowIfWidthChanges();
+    }
+    function closeDrawer() {
+      if (currentView === 'desktop') deskTracksOpen = false;
+      else if (activeTab === 'tracks') panelOpen = false;
+      syncPanel();
+      reflowIfWidthChanges();
+    }
+    function syncDisplay() {
+      const layoutLabels = { horizontal: 'Défilement', page: 'Page', parchment: 'GP' };
+      const scrollLabels = { offscreen: 'Hors écran', continuous: 'Continu', smooth: 'Doux', off: 'Aucun' };
+      const ls = $('#layoutSelect'), ss = $('#scrollSelect'), sum = $('#displaySummary');
+      if (!ls || !ss || !sum) return;
+      sum.textContent = (layoutLabels[ls.value] || ls.value) + ' · ' + (scrollLabels[ss.value] || ss.value);
     }
 
     /* ---------- drag & drop ---------- */
@@ -516,6 +616,15 @@ function syncShortViewport() {
       document.addEventListener('keydown', e => {
         const tag = (e.target.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+        /* Échap ferme le panneau même avant chargement d'un score (IHM seule). */
+        if (e.key === 'Escape') {
+          if (currentView === 'desktop') {
+            if (deskSettingsOpen || deskTracksOpen) closePanels();
+          } else if (panelOpen) {
+            closePanels();
+          }
+          return;
+        }
         if (!Player.S.api || !Player.S.score) return;
 
         switch (e.key) {
@@ -524,7 +633,6 @@ function syncShortViewport() {
           case 'l': case 'L': Player.toggleLoop(); break;
           case 'ArrowLeft':  e.preventDefault(); Player.gotoBar(e.shiftKey ? -4 : -1); break;
           case 'ArrowRight': e.preventDefault(); Player.gotoBar(e.shiftKey ?  4 :  1); break;
-          case 'Escape': closeDrawer(); break;
         }
       });
     }
@@ -558,11 +666,39 @@ function syncShortViewport() {
       $('#btnPrev').onclick       = () => Player.gotoBar(-1);
       $('#btnNext').onclick       = () => Player.gotoBar(1);
       $('#btnMetronome').onclick  = () => Player.setMetronome(!Player.S.metronomeOn);
-      $('#btnCountIn').onclick    = () => Player.setCountIn(!Player.S.countInOn);
+      $('#chkCountIn').addEventListener('change', e => Player.setCountIn(e.target.checked));
       $('#btnLoop').onclick       = () => Player.toggleLoop();
 
-      // panneau avancé (mobile)
-      $('#btnMore').onclick = () => document.body.classList.toggle('adv-open');
+      // panneau unifié : Réglages (btnMore) et Pistes (btnMixer)
+      $('#btnMore').onclick = () => {
+        if (currentView === 'desktop') {
+          deskSettingsOpen = !deskSettingsOpen;
+          syncPanel();
+        } else {
+          togglePanelTab('settings');
+        }
+      };
+      $('#btnMixer').onclick = () => {
+        if (currentView === 'desktop') {
+          deskTracksOpen = !deskTracksOpen;
+          syncPanel();
+          reflowScore();
+        } else {
+          togglePanelTab('tracks');
+        }
+      };
+      $('#panelClose').onclick = () => {
+        panelOpen = false;
+        syncPanel();
+        if (currentView === 'landscape') reflowScore();
+      };
+      $$('.tab').forEach(tab => {
+        tab.onclick = () => {
+          activeTab = tab.dataset.tab;
+          panelOpen = true;
+          syncPanel();
+        };
+      });
 
       // progression : scrub
       const p = $('#progress');
@@ -571,15 +707,12 @@ function syncShortViewport() {
       p.addEventListener('change', () => { Player.seekRatio(+p.value / 1000); scrubbing = false; });
       p.addEventListener('pointerup',   () => scrubbing = false);
 
-      // mélangeur : ouverture / fermeture manuelle (aucune interaction
-      // avec le contenu ne referme le tiroir)
-      $('#btnMixer').onclick  = toggleDrawer;
-      $('#drawerClose').onclick = closeDrawer;
+      // pistes : mêmes handlers moteur, markup mis à jour
       $('#btnAllTracks').onclick = () => Player.showTrack('all');
       $('#btnResetMix').onclick  = () => Player.resetMix();
       wireMixer();                       // clics & faders délégués sur #trackList
 
-      // niveaux du tiroir + vitesse
+      // niveaux du panneau + vitesse
       $('#volMaster').addEventListener('input', e => {
         paintRange(e.target); $('#volMasterVal').textContent = e.target.value;
         Player.setMasterVolume(+e.target.value / 100);
@@ -588,27 +721,53 @@ function syncShortViewport() {
         paintRange(e.target); $('#volClickVal').textContent = e.target.value;
         Player.setMetronomeVolume(+e.target.value / 100);
       });
-      $('#speed').addEventListener('input', e => {
+      const speedInput = $('#speed');
+      speedInput.addEventListener('input', e => {
         paintRange(e.target); refreshSpeedLabel();
         Player.setSpeed(+e.target.value / 100);
       });
+      function nudgeSpeed(delta) {
+        const next = clamp(+speedInput.value + delta, +speedInput.min, +speedInput.max);
+        if (next === +speedInput.value) return;
+        speedInput.value = String(next);
+        paintRange(speedInput);
+        refreshSpeedLabel();
+        Player.setSpeed(next / 100);
+      }
+      $('#btnSpeedMinus').onclick = () => nudgeSpeed(-5);
+      $('#btnSpeedPlus').onclick  = () => nudgeSpeed(5);
 
-      // boucle A/B
-      $('#btnApplyLoop').onclick = () => Player.setLoopRange(+$('#loopStart').value, +$('#loopEnd').value);
+      // boucle A/B : application immédiate au changement de mesure
+      function onLoopSelectChange(which) {
+        const s = $('#loopStart'), e = $('#loopEnd');
+        if (s.disabled || e.disabled) return;
+        let a = +s.value, b = +e.value;
+        if (a < 0 || b < 0) return;
+        if (a > b) {
+          if (which === 'start') { b = a; e.value = String(b); }
+          else { a = b; s.value = String(a); }
+        }
+        Player.setLoopRange(a, b);
+      }
+      $('#loopStart').addEventListener('change', () => onLoopSelectChange('start'));
+      $('#loopEnd').addEventListener('change', () => onLoopSelectChange('end'));
       $('#btnClearLoop').onclick = () => Player.clearLoopRange();
 
       // affichage
-      $('#layoutSelect').onchange = e => { layoutTouched = true; Player.setLayout(e.target.value); };
-      $('#scrollSelect').onchange = e => Player.setScrollMode(e.target.value);
+      $('#accBtn').addEventListener('click', () => {
+        if (currentView === 'desktop') return;
+        accOpen = !accOpen;
+        syncAccordion();
+      });
+      $('#layoutSelect').onchange = e => { layoutTouched = true; Player.setLayout(e.target.value); syncDisplay(); };
+      $('#scrollSelect').onchange = e => { Player.setScrollMode(e.target.value); syncDisplay(); };
 
-      // responsive
+      // responsive : un seul détecteur de vue, aligné sur les media queries CSS
       mqDesktop.addEventListener('change', applyResponsiveLayout);
-      /* P6 : la force-ouverture CSS de #advanced est désormais conditionnée
-         à la hauteur ; si « Réglages » était ouvert en portrait, la
-         rotation en paysage (915×412) ne doit pas laisser le panneau
-         consommer les 412 px disponibles. */
-      mqShort.addEventListener('change', syncShortViewport);
-      syncShortViewport();
+      mqDesktop.addEventListener('change', syncView);
+      mqShort.addEventListener('change', syncView);
+      mqLandscape.addEventListener('change', syncView);
+      syncView();
     }
 
     /* ---------- boot ---------- */
@@ -622,6 +781,8 @@ function syncShortViewport() {
       wireDnD();
       wireShortcuts();
       paintAllRanges();
+      syncCountIn(!!Player.S.countInOn, false);   // interrupteur grisé avant le 1er score
+      refreshSpeedLabel();
 
       /* alphaTab démarre sur LayoutMode.Page alors que la 1ʳᵉ option du select
          est « Horizontal » : sans réglage explicite le select MENT au
@@ -630,6 +791,7 @@ function syncShortViewport() {
       const defaultLayout = mqDesktop.matches ? 'horizontal' : 'page';
       CFG.alphatab.display.layoutMode = layoutId(defaultLayout);
       $('#layoutSelect').value = defaultLayout;
+      syncDisplay();
 
       /* Rien ne doit tuer `boot()` en silence : une exception ici coupeait
          `applyResponsiveLayout()` ET l'affichage du diagnostic — l'interface
