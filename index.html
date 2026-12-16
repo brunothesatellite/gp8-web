@@ -37,10 +37,10 @@
 <!-- JSZip : bonus d'analyse du conteneur .gp (zip) -->
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 
-<link rel="stylesheet" href="css/styles.css?v=1.4.1">
+<link rel="stylesheet" href="css/styles.css?v=1.5.0">
 </head>
 
-<body class="h-[100dvh] flex flex-col overflow-hidden bg-slate-950 text-slate-200 antialiased selection:bg-sky-500/30">
+<body class="bg-slate-950 text-slate-200 antialiased selection:bg-sky-500/30" data-view="portrait">
 
   <!-- P2 : la piste audio est décodée en AudioBuffer et jouée dans l'AudioContext
        du synthé (js/audio-sync.js) ; plus de balise <audio> maître. -->
@@ -61,161 +61,92 @@
   </div>
 
   <!-- =========================================================
-       TOASTS
+       TOASTS (position pilotée par css/styles.css selon le format)
        ========================================================= -->
-  <div id="toastBox" class="fixed left-1/2 z-[90] -translate-x-1/2 space-y-2" style="bottom:calc(env(safe-area-inset-bottom) + 190px)"></div>
+  <div id="toastBox" aria-live="polite"></div>
 
   <!-- =========================================================
-       1. PANNEAU DE CONTRÔLES  (bas sur mobile / haut sur PC)
+       1. BARRE DE TRANSPORT (bas sur mobile, haut sur desktop)
        ========================================================= -->
-  <header id="transport"
-          class="order-2 md:order-1 z-40 shrink-0 border-t border-white/10 md:border-t-0 md:border-b"
-          style="background:var(--transport-bg); backdrop-filter: blur(12px); padding-bottom: env(safe-area-inset-bottom);">
-
-    <!-- rangée principale -->
-    <div class="flex flex-col gap-2 px-3 py-2.5 md:flex-row md:items-center md:gap-5 md:px-5">
-
-      <!-- progression (1ère ligne sur mobile) -->
-      <div class="order-1 md:order-2 flex w-full min-w-0 flex-1 items-center gap-3">
-        <span id="timeLabel" class="w-[86px] shrink-0 font-mono text-[11px] tabular-nums text-slate-400">0:00 / 0:00</span>
+  <header id="transport">
+    <div class="transport-main">
+      <!-- progression -->
+      <div class="progress-row">
+        <span id="timeLabel" class="time-label">0:00 / 0:00</span>
         <input id="progress" type="range" min="0" max="1000" value="0"
-               class="h-4 min-w-0 flex-1" aria-label="Position de lecture">
-        <span id="barLabel" class="shrink-0 font-mono text-[11px] tabular-nums text-slate-500">—</span>
+               class="range progress" aria-label="Position de lecture">
+        <span id="barLabel" class="bar-label">—</span>
       </div>
 
-      <!-- boutons (2ème ligne sur mobile) -->
-      <div class="order-2 flex w-full flex-wrap items-center gap-1 md:gap-1.5 md:order-1 md:w-auto">
-        <button id="btnPlay" class="btn-ctl btn-primary" title="Lecture / Pause (Espace)" disabled>
-          <svg id="icPlay" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          <svg id="icPause" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-        </button>
-        <button id="btnStop" class="btn-ctl" title="Stop" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
-        </button>
-        <button id="btnPrev" class="btn-ctl" title="Mesure précédente (←)" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 6h2v12H7zM18 6v12l-8-6z"/></svg>
-        </button>
-        <button id="btnNext" class="btn-ctl" title="Mesure suivante (→)" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M15 6h2v12h-2zM6 6l8 6-8 6z"/></svg>
-        </button>
-        <button id="btnMetronome" class="btn-ctl" title="Métronome (M)" disabled>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9.5 3h5l4 18H5.5z"/><path d="M12 21 17.5 7"/><circle cx="17.5" cy="7" r="1.6" fill="currentColor" stroke="none"/>
-          </svg>
-        </button>
-        <button id="btnCountIn" class="btn-ctl" title="Délai de 4 temps avant lecture" disabled>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
-            <circle cx="3.5" cy="12" r="1.5"/><circle cx="7.5" cy="12" r="1.5"/><circle cx="11.5" cy="12" r="1.5"/><circle cx="15.5" cy="12" r="1.5"/>
-            <rect x="19" y="5.5" width="2" height="13" rx="1"/>
-          </svg>
-        </button>
-        <button id="btnLoop" class="btn-ctl" title="Boucle A→B (L)" disabled>
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>
-          </svg>
+      <!-- actions -->
+      <div class="buttons-row">
+        <button id="btnPlay" class="tbtn play" title="Lecture / Pause (Espace)" aria-label="Lecture / Pause" disabled>
+          <svg id="icPlay" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icPause" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
         </button>
 
-        <div class="ml-auto flex items-center gap-1.5 md:ml-3">
-          <!-- ancien sélecteur de piste SUPPRIMÉ : redondant avec le mélangeur.
-               Il ouvre le tiroir, qui se redimensionne l'interface (pas de recouvrement). -->
-          <button id="btnMixer" class="btn-ctl" title="Mélangeur : affichage, mute, solo, niveaux" disabled>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-              <path d="M4 7h7M15 7h5M4 17h5M13 17h7"/>
-              <circle cx="13" cy="7" r="2.2"/><circle cx="11" cy="17" r="2.2"/>
+        <div class="tgroup">
+          <button id="btnStop" class="tbtn" title="Stop" aria-label="Stop" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+          </button>
+          <button id="btnPrev" class="tbtn" title="Mesure précédente (←)" aria-label="Mesure précédente" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 6h2v12H7zM18 6v12l-8-6z"/></svg>
+          </button>
+          <button id="btnNext" class="tbtn" title="Mesure suivante (→)" aria-label="Mesure suivante" disabled>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M15 6h2v12h-2zM6 6l8 6-8 6z"/></svg>
+          </button>
+        </div>
+
+        <span class="tsep" aria-hidden="true"></span>
+
+        <div class="tgroup">
+          <button id="btnMetronome" class="tbtn" title="Métronome (M)" aria-label="Métronome" disabled>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9.5 3h5l4 18H5.5z"/><path d="M12 21 17.5 7"/><circle cx="17.5" cy="7" r="1.6" fill="currentColor" stroke="none"/>
             </svg>
           </button>
-          <button id="btnMore" class="btn-ctl" title="Réglages">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+          <button id="btnLoop" class="tbtn" title="Boucle A→B (L)" aria-label="Boucle A → B" aria-pressed="false" disabled>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>
+            </svg>
+          </button>
+        </div>
+
+        <span class="tspacer"></span>
+
+        <div class="tgroup">
+          <button id="btnMixer" class="tbtn" title="Pistes & mélangeur" aria-label="Pistes et mélangeur" aria-pressed="false" disabled>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M6 4v5M6 15v5M12 4v9M12 19v1M18 4v2M18 12v8"/>
+              <circle cx="6" cy="12" r="2.2"/><circle cx="12" cy="16" r="2.2"/><circle cx="18" cy="9" r="2.2"/>
+            </svg>
+          </button>
+          <button id="btnMore" class="tbtn" title="Réglages" aria-label="Réglages" aria-pressed="false">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
           </button>
         </div>
       </div>
-    </div>
-
-    <!-- panneau avancé -->
-    <div id="advanced"
-         class="grid-cols-1 gap-x-6 gap-y-3 border-t border-white/10 px-3 py-3 sm:grid-cols-2 lg:grid-cols-3 md:px-5">
-
-      <!-- LECTURE -->
-      <section class="space-y-2.5">
-        <span class="lbl">Lecture</span>
-        <label class="flex items-center gap-3">
-          <span class="w-14 shrink-0 text-[11px] text-slate-400">Vitesse</span>
-          <input id="speed" type="range" min="40" max="150" value="100" class="flex-1 min-w-0">
-          <span id="speedVal" class="w-[104px] shrink-0 text-right font-mono text-[11px] text-slate-500">100%</span>
-        </label>
-        <p class="text-[10.5px] leading-snug text-slate-500">
-          Niveaux, mute, solo et affichage des pistes : <b>onglet mélangeur</b> (bouton en haut à droite).
-          MIDI et audio embarqué sonnent ensemble ; c'est le mélangeur qui décide.
-        </p>
-      </section>
-
-      <!-- BOUCLE A/B -->
-      <section class="space-y-2.5">
-        <span class="lbl">Boucle A → B <span class="normal-case tracking-normal text-slate-500">(ou glissez sur la partition)</span></span>
-        <div class="flex items-center gap-2">
-          <select id="loopStart" class="field flex-1 min-w-0" disabled><option value="-1">Début —</option></select>
-          <span class="text-slate-600">→</span>
-          <select id="loopEnd" class="field flex-1 min-w-0" disabled><option value="-1">Fin —</option></select>
-        </div>
-        <div class="flex gap-2">
-          <button id="btnApplyLoop" class="btn-ctl h-8 flex-1 text-xs" disabled>Appliquer</button>
-          <button id="btnClearLoop" class="btn-ctl h-8 flex-1 text-xs" disabled>Effacer</button>
-        </div>
-        <p class="text-[10.5px] leading-snug text-slate-500">
-          Astuce : cliquez-glissez sur la partition pour créer une zone de répétition, puis activez 🔁.
-        </p>
-      </section>
-
-      <!-- AFFICHAGE -->
-      <section class="space-y-2.5">
-        <span class="lbl">Affichage</span>
-        <label class="flex items-center gap-3">
-          <span class="w-14 shrink-0 text-[11px] text-slate-400">Layout</span>
-          <select id="layoutSelect" class="field flex-1 min-w-0">
-            <option value="horizontal">Horizontal (1 système/ligne)</option>
-            <option value="page">Page (barres en grille)</option>
-            <option value="parchment">Parchment (mise en page GP)</option>
-          </select>
-        </label>
-        <label class="flex items-center gap-3">
-          <span class="w-14 shrink-0 text-[11px] text-slate-400">Suivi</span>
-          <select id="scrollSelect" class="field flex-1 min-w-0">
-            <option value="offscreen">Défiler hors écran</option>
-            <option value="continuous">Défilement continu</option>
-            <option value="smooth" hidden>Défilement doux</option>
-            <option value="off">Aucun</option>
-          </select>
-        </label>
-        <div class="flex items-center gap-2 pt-0.5">
-          <span class="kbd">Espace</span><span class="kbd">M</span><span class="kbd">L</span>
-          <span class="kbd">←</span><span class="kbd">→</span>
-          <span class="text-[10px] text-slate-600">raccourcis</span>
-        </div>
-      </section>
     </div>
   </header>
 
   <!-- =========================================================
-       2. ZONE CENTRALE : PARTITION
+       2. ZONE CENTRALE : PARTITION + PANNEAU UNIFIÉ
        ========================================================= -->
-  <!-- #stage contient la partition ET le mélangeur : quand le tiroir s'ouvre,
-       il prend sa place dans ce flex et #viewport RÉTROCÉDÈ de la largeur
-       (desktop) ou de la hauteur (mobile) — aucun recouvrement possible. -->
-  <div id="stage" class="order-1 md:order-2 flex min-h-0 flex-1 flex-col md:flex-row">
+  <!-- #stage contient la partition ET le panneau : quand le panneau
+       s'ouvre, il prend sa place dans ce flex/grid et #viewport RÉTROCÈDE
+       (largeur en paysage/desktop, hauteur en portrait) — aucun recouvrement. -->
+  <div id="stage">
 
     <!-- #pane = cellule NON défilante : c'est ELLE qui porte les overlays.
-         #loader / #emptyState ne doivent surtout pas être enfants de #viewport :
-         #viewport défile (overflow-auto) et un enfant `absolute inset-0` s'y
-         ancre à l'ORIGINE DU CONTENU et non à la zone visible. Sur une
-         partition très large (layout Horizontal) le calque restait donc épinglé
-         en haut, « flottait » sur le côté et disparaissait au scroll au lieu
-         de recouvrir la feuille → impression de couche résiduelle. -->
-    <div id="pane" class="relative flex min-h-0 min-w-0 flex-1 flex-col">
+         #loader / #emptyState ne doivent surtout pas être enfants de #viewport. -->
+    <div id="pane">
 
     <!-- conteneur alphaTab : DOIT rester dans le flux (jamais display:none),
          sinon alphaTab mesure une largeur de 0 au render. -->
-    <main id="viewport" class="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain">
-
+    <main id="viewport" class="thin-scroll">
     <div id="scoreArea" class="alphaTab min-h-full w-full" style="background:var(--sheet)"></div>
     </main>
 
@@ -274,58 +205,139 @@
   </div><!-- /#pane -->
 
     <!-- =========================================================
-         MÉLANGEUR — intégré au FLEX de #stage : il redimensionne
-         l'interface (jamais de recouvrement) et ne se ferme que
-         manuellement (✕ ou Échap).
+         PANNEAU UNIFIÉ — membre du flux de #stage : jamais de
+         recouvrement. En mobile : onglets Réglages / Pistes (feuille
+         basse en portrait, colonne droite en paysage). En desktop :
+         display:contents, la bande Réglages et la colonne Pistes sont
+         placées directement dans la grille de <body> par css.
          ========================================================= -->
-    <aside id="drawer">
-      <div class="flex shrink-0 items-center justify-between border-b border-white/10 px-3 py-2.5">
-        <div class="min-w-0">
-          <div class="lbl">Mélangeur</div>
-          <div id="drawerScoreTitle" class="truncate text-sm font-semibold text-white">—</div>
+    <section id="panel" aria-label="Réglages et pistes">
+      <div class="grabber" aria-hidden="true"></div>
+      <div class="panel-head">
+        <div class="panel-tabs" role="tablist" aria-label="Panneau">
+          <button class="tab is-active" id="tabBtnSettings" data-tab="settings" type="button" role="tab"
+                  aria-selected="true" aria-controls="advanced">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            Réglages
+          </button>
+          <button class="tab" id="tabBtnTracks" data-tab="tracks" type="button" role="tab"
+                  aria-selected="false" aria-controls="drawer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <path d="M6 4v5M6 15v5M12 4v9M12 19v1M18 4v2M18 12v8"/>
+              <circle cx="6" cy="12" r="2.2"/><circle cx="12" cy="16" r="2.2"/><circle cx="18" cy="9" r="2.2"/>
+            </svg>
+            Pistes
+          </button>
         </div>
-        <button id="drawerClose" class="btn-ctl h-8 min-w-8" title="Fermer (Échap)">✕</button>
+        <button class="close-btn" id="panelClose" type="button" title="Fermer (Échap)" aria-label="Fermer le panneau">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M6 6l12 12M18 6L6 18"/>
+          </svg>
+        </button>
       </div>
 
-      <div class="flex shrink-0 items-center gap-2 border-b border-white/10 px-3 py-2">
-        <button id="btnAllTracks" class="btn-ctl h-8 flex-1 text-xs">Tout afficher</button>
-        <button id="btnResetMix" class="btn-ctl h-8 flex-1 text-xs">Réinit. mix</button>
+      <!-- ============ RÉGLAGES ============ -->
+      <div id="advanced" role="tabpanel" aria-labelledby="tabBtnSettings">
+
+        <!-- LECTURE -->
+        <section class="card" id="secLecture">
+          <div class="sec-head">
+            <span class="lbl">Lecture</span>
+            <label class="switch" id="countInWrap" title="Décompte de 4 temps avant lecture">
+              <span class="switch-label">Décompte 4 temps</span>
+              <input type="checkbox" id="chkCountIn" disabled>
+              <span class="track" aria-hidden="true"></span>
+            </label>
+          </div>
+          <div class="speed-line">
+            <span class="k">Vitesse</span>
+            <span class="speed-val"><b id="speedPct">100 %</b><span id="speedBpm"></span></span>
+          </div>
+          <div class="speed-ctrl">
+            <button class="step-btn" id="btnSpeedMinus" type="button" aria-label="Réduire la vitesse de 5 %">−</button>
+            <input id="speed" type="range" min="40" max="150" value="100" class="range" aria-label="Vitesse de lecture">
+            <button class="step-btn" id="btnSpeedPlus" type="button" aria-label="Augmenter la vitesse de 5 %">+</button>
+          </div>
+          <div class="kbd-line" aria-label="Raccourcis clavier">
+            <span class="kbd">Espace</span><span class="kbd">M</span><span class="kbd">L</span>
+            <span class="kbd">←</span><span class="kbd">→</span>
+            <span class="kbd-cap">raccourcis clavier</span>
+          </div>
+        </section>
+
+        <!-- BOUCLE A/B -->
+        <section class="card" id="secLoop">
+          <div class="loop-head">
+            <span class="lbl">Boucle A → B</span>
+            <span class="status-chip off" id="loopStatus">Inactive</span>
+            <button class="link-btn" id="btnClearLoop" type="button" disabled>Effacer</button>
+          </div>
+          <div class="loop-row">
+            <select id="loopStart" class="field" disabled aria-label="Mesure de début"><option value="-1">Début —</option></select>
+            <span class="loop-arrow" aria-hidden="true">→</span>
+            <select id="loopEnd" class="field" disabled aria-label="Mesure de fin"><option value="-1">Fin —</option></select>
+          </div>
+          <p class="hint">Glissez sur la partition pour définir la zone.</p>
+        </section>
+
+        <!-- AFFICHAGE -->
+        <section class="card acc" id="secDisplay">
+          <button class="acc-head" id="accBtn" type="button" aria-expanded="false" aria-controls="accBody">
+            <span class="lbl">Affichage</span>
+            <span class="acc-summary" id="displaySummary">Page · Hors écran</span>
+            <svg class="acc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+          <div class="acc-body" id="accBody" hidden>
+            <div class="field-col">
+              <label for="layoutSelect">Mise en page</label>
+              <select id="layoutSelect" class="field">
+                <option value="horizontal">Défilement</option>
+                <option value="page">Page</option>
+                <option value="parchment">GP</option>
+              </select>
+            </div>
+            <div class="field-col">
+              <label for="scrollSelect">Suivi</label>
+              <select id="scrollSelect" class="field">
+                <option value="offscreen">Hors écran</option>
+                <option value="continuous">Défilement continu</option>
+                <option value="smooth" hidden>Défilement doux</option>
+                <option value="off">Aucun</option>
+              </select>
+            </div>
+          </div>
+        </section>
       </div>
 
-      <div class="flex shrink-0 items-center gap-1.5 border-b border-white/10 px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
-        <span class="w-1.5"></span>
-        <span class="flex-1">Piste</span>
-        <span class="w-6 text-center" title="Affichage : une piste seule ou toutes">
-          <svg class="mx-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
-        </span>
-        <span class="w-6 text-center" title="Mute : la piste ne sonne pas">
-          <svg class="mx-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
-        </span>
-        <span class="w-6 text-center" title="Solo : seul cela sonne (un seul à la fois)">
-          <svg class="mx-auto" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
-        </span>
-        <span class="w-[74px] text-right">Niveau</span>
-      </div>
-
-      <div id="trackList" class="thin-scroll px-2 py-2"></div>
-
-      <div class="shrink-0 space-y-2 border-t border-white/10 px-3 py-2.5">
-        <div class="flex items-center gap-2">
-          <span class="w-[74px] shrink-0 text-[11px] text-slate-400">Master</span>
-          <input id="volMaster" type="range" min="0" max="100" value="85" class="min-w-0 flex-1">
-          <span id="volMasterVal" class="w-7 shrink-0 text-right font-mono text-[11px] text-slate-500">85</span>
+      <!-- ============ PISTES / MÉLANGEUR ============ -->
+      <aside id="drawer" role="tabpanel" aria-labelledby="tabBtnTracks" hidden>
+        <div class="tracks-actions">
+          <button id="btnAllTracks" class="mini-btn" type="button">Tout afficher</button>
+          <button id="btnResetMix" class="mini-btn" type="button">Réinit. mix</button>
         </div>
-        <div class="flex items-center gap-2">
-          <span class="w-[74px] shrink-0 text-[11px] text-slate-400">Métronome</span>
-          <input id="volClick" type="range" min="0" max="100" value="60" class="min-w-0 flex-1">
-          <span id="volClickVal" class="w-7 shrink-0 text-right font-mono text-[11px] text-slate-500">60</span>
+
+        <div id="trackList" class="thin-scroll track-list"></div>
+
+        <div class="mix-foot">
+          <div class="mix-line">
+            <span class="k">Master</span>
+            <input id="volMaster" type="range" min="0" max="100" value="85" class="range" aria-label="Volume général">
+            <span id="volMasterVal" class="val">85</span>
+          </div>
+          <div class="mix-line">
+            <span class="k">Métronome</span>
+            <input id="volClick" type="range" min="0" max="100" value="60" class="range" aria-label="Volume du métronome">
+            <span id="volClickVal" class="val">60</span>
+          </div>
         </div>
-        <p class="text-[10px] leading-snug text-slate-500">
-          Un seul Solo à la fois : s'il y en a un, seules cette piste (ou l'audio) sonnent.
-          Sans Solo, tout sonne sauf les pistes en Mute.
-        </p>
-      </div>
-    </aside>
+      </aside>
+    </section>
 
   </div>
 
@@ -335,13 +347,13 @@
        Un tag déplacé casse le chargement : `node tools/load-smoke.js`
        vérifie l'ordre déclaré dans index.html ET l'exécution complète. -->
   <!-- Cache-busting : incrémenter ?v=… à chaque release (même version que l'asset). -->
-  <script src="js/core.js?v=1.4.1"></script>            <!-- config + helpers ($, safe, clamp) -->
-  <script src="js/audio-sync.js?v=1.4.1"></script>      <!-- <audio> HTML5 caché -->
-  <script src="js/embedded-audio.js?v=1.4.1"></script>  <!-- JSZip : audio embarqué du .gp -->
-  <script src="js/mix-sync.js?v=1.4.1"></script>        <!-- synthé alphaTab (maître) + <audio> (esclave) -->
-  <script src="js/repeat-oracle.js?v=1.4.1"></script>   <!-- traversées = points GPIF (RC-1) -->
-  <script src="js/player.js?v=1.4.1"></script>          <!-- wrapper alphaTab : mélangeur, boucle, affichage -->
-  <script src="js/samples.js?v=1.4.1"></script>         <!-- découverte des fichiers d'exemple -->
-  <script src="js/app.js?v=1.4.1"></script>             <!-- interface, tiroir, raccourcis, boot() -->
+  <script src="js/core.js?v=1.5.0"></script>            <!-- config + helpers ($, safe, clamp) -->
+  <script src="js/audio-sync.js?v=1.5.0"></script>      <!-- <audio> HTML5 caché -->
+  <script src="js/embedded-audio.js?v=1.5.0"></script>  <!-- JSZip : audio embarqué du .gp -->
+  <script src="js/mix-sync.js?v=1.5.0"></script>        <!-- synthé alphaTab (maître) + <audio> (esclave) -->
+  <script src="js/repeat-oracle.js?v=1.5.0"></script>   <!-- traversées = points GPIF (RC-1) -->
+  <script src="js/player.js?v=1.5.0"></script>          <!-- wrapper alphaTab : mélangeur, boucle, affichage -->
+  <script src="js/samples.js?v=1.5.0"></script>         <!-- découverte des fichiers d'exemple -->
+  <script src="js/app.js?v=1.5.0"></script>             <!-- interface, panneau, raccourcis, boot() -->
 </body>
 </html>

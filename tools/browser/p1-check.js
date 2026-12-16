@@ -114,6 +114,14 @@ const CASES = [
         return a && a.readyState >= 1 && isFinite(a.duration) && a.duration > 0;
       }, null, { timeout: 30000 }).catch(() => {});
 
+      /* Préparation audio silencieuse (warm-up) : comme run.js, attendre
+         qu'elle soit terminée avant de se placer et de cliquer Lecture.
+         Pendant le warm-up, Player.S.warming est vrai, la lecture de
+         calibration est en cours (seek non fiable) et un clic sur Lecture
+         bascule en pause au lieu de démarrer la lecture. */
+      await page.waitForFunction(() => typeof Player !== 'undefined' && Player.S && !Player.S.warming,
+        null, { timeout: 20000 }).catch(() => {});
+
       const r = await page.evaluate(bar => {
         const st = Player.S;
         const mbs = st.score.masterBars;

@@ -1,31 +1,59 @@
   /* =========================================================
-     THEME & UI
+     THEME & BASE
      ========================================================= */
   :root{
-    --transport-bg: rgba(15,23,42,.92);
+    --transport-bg: rgba(15,23,42,.94);
     --sheet: #ffffff;
+    --panel-bg: #0c172b;
   }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; }
   html, body { -webkit-tap-highlight-color: transparent; }
-  body { font-family: Inter, system-ui, "Segoe UI", sans-serif; }
+  body {
+    height: 100dvh;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: Inter, system-ui, "Segoe UI", Roboto, sans-serif;
+    background: #020617;
+    color: #e2e8f0;
+  }
+  [hidden] { display: none !important; }
 
+  /* =========================================================
+     PARTITION (conteneurs alphaTab — ne pas modifier le rendu)
+     ========================================================= */
   /* La partition = une feuille blanche.
      ⚠ En layout « Horizontal », alphaTab dessine UNE SEULE ligne infinie :
      le canvas est PLUS LARGE que #scoreArea (et que l'écran) et déborde.
-     Si le fond blanc n'était porté que par #scoreArea, tout défilement à
-     droite révélait le fond sombre de #viewport → notation noire illisible.
-     Le fond de #viewport est fixé à sa propre boîte (attachment: scroll,
-     valeur par défaut) : il reste blanc à TOUS les offset de défilement,
-     horizontaux comme verticaux. La page « sombre » est assurée par
-     #emptyState (fond opaque en ligne) tant qu'aucun score n'est chargé. */
-  #viewport { background: var(--sheet); }
-  #scoreArea { background: var(--sheet); }
-
-  /* #pane = cellule NON défilante de #stage : elle porte #viewport ET les
-     overlays (#emptyState, #loader). NE JAMAIS rendre ces derniers enfants de
-     #viewport : `absolute inset-0` dans un conteneur `overflow:auto` s'ancre à
-     l'origine du CONTENU, pas à la zone visible → calque épinglé en haut de la
-     feuille, qui « flotte » au scroll au lieu de recouvrir la partition. */
-  #pane { position: relative; }
+     Le fond de #viewport est fixé à sa propre boîte : il reste blanc à
+     tous les offsets de défilement. */
+  #stage {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+  }
+  #pane {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+  }
+  #viewport {
+    flex: 1 1 auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: var(--sheet);
+  }
+  #scoreArea { background: var(--sheet); min-height: 100%; width: 100%; }
 
   /* Scrollbars discrètes */
   #viewport::-webkit-scrollbar, .thin-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -33,216 +61,755 @@
     background: rgba(148,163,184,.35); border-radius: 99px; border: 2px solid transparent; background-clip: padding-box; }
   #viewport::-webkit-scrollbar-track { background: transparent; }
 
-  /* =========================================================
-     alphaTab : curseur de lecture / sélection / highlighting
-     (alphaTab ne fournit AUCUN style par défaut → on les pose ici)
-     ========================================================= */
+  /* alphaTab : curseur de lecture / sélection / highlighting */
   .at-cursor-bar   { background: rgba(56,189,248,.16) !important; border-radius: 2px; }
   .at-cursor-beat  { background: #0ea5e9 !important; box-shadow: 0 0 8px rgba(14,165,233,.7); }
-
-  /* ⚠ `.at-selection` est le CONTENEUR (createCursors, alphaTab.js l.41324) :
-     il reste à 0×0 puisque ses enfants sont en position:absolute. Les blocs
-     ambrés de la boucle sont ses `> div` (createSelectionElement l.41393) —
-     alphaTab n'y pose AUCUN fond (HtmlElementContainer l.30273 ne règle que
-     width/height/transform). C'est donc les enfants qu'il faut peindre :
-     peindre le conteneur ne rendait RIEN (surlignage invisible).        */
+  /* ⚠ `.at-selection` est le CONTENEUR : les blocs ambrés sont ses `> div`. */
   .at-selection > div { background: rgba(250,204,21,.30) !important; border-radius: 2px; }
-
-  .at-highlight    { /* éléments de la mesure jouée en surbrillance */ }
-
-  /* =========================================================
-     SLIDERS (volume / vitesse / progression)
-     ========================================================= */
-  input[type=range]{
-    -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
-  }
-  input[type=range]::-webkit-slider-runnable-track{
-    height: 4px; border-radius: 99px;
-    background: linear-gradient(to right, #0ea5e9 var(--pct,50%), rgba(148,163,184,.30) var(--pct,50%));
-  }
-  input[type=range]::-moz-range-track{ height: 4px; border-radius: 99px; background: rgba(148,163,184,.30); }
-  input[type=range]::-moz-range-progress{ height: 4px; border-radius: 99px; background: #0ea5e9; }
-  input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px;
-    border-radius: 99px; background: #e2e8f0; border: 2px solid #0ea5e9;
-    box-shadow: 0 1px 4px rgba(0,0,0,.5); transition: transform .1s;
-  }
-  input[type=range]:active::-webkit-slider-thumb{ transform: scale(1.25); }
-  input[type=range]::-moz-range-thumb{
-    width: 12px; height: 12px; border-radius: 99px; background: #e2e8f0; border: 2px solid #0ea5e9;
-  }
-  #progress::-webkit-slider-runnable-track{ height: 6px; }
-  #progress::-webkit-slider-thumb{ width: 16px; height: 16px; margin-top: -5px; }
+  .at-highlight    { }
 
   /* =========================================================
-     PANNEAU AVANCÉ : replié par défaut, forcé ouvert UNIQUEMENT
-     quand l'écran offre assez de place (largeur ET hauteur).
+     BARRE DE TRANSPORT
      ========================================================= */
+  #transport {
+    position: relative;
+    z-index: 40;
+    order: 2;
+    flex: 0 0 auto;
+    background: var(--transport-bg);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(148,163,184,.16);
+  }
+  .transport-main {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .progress-row {
+    order: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .buttons-row {
+    order: 2;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+  }
+  .time-label {
+    width: 74px;
+    flex-shrink: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    color: #94a3b8;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .bar-label {
+    flex-shrink: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 10.5px;
+    color: #7f95b0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tgroup { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; }
+  .tsep { width: 1px; height: 24px; flex-shrink: 0; background: rgba(148,163,184,.16); }
+  .tspacer { flex: 1 1 auto; }
+  .tbtn {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    padding: 0;
+    border-radius: 11px;
+    background: rgba(30,41,59,.9);
+    border: 1px solid rgba(148,163,184,.18);
+    color: #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: .14s;
+    user-select: none;
+  }
+  .tbtn:hover { background: rgba(51,65,85,.95); border-color: rgba(148,163,184,.36); }
+  .tbtn:active { transform: translateY(1px); }
+  .tbtn.is-on {
+    background: rgba(14,165,233,.2);
+    border-color: rgba(56,189,248,.65);
+    color: #7dd3fc;
+  }
+  .tbtn:disabled { opacity: .38; cursor: not-allowed; }
+  .tbtn.play {
+    width: 50px;
+    height: 46px;
+    flex: 0 0 50px;
+    border-radius: 13px;
+    background: linear-gradient(180deg, #0ea5e9, #0284c7);
+    border: 1px solid rgba(56,189,248,.5);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(2,132,199,.35);
+  }
+  .tbtn.play:hover { filter: brightness(1.08); background: linear-gradient(180deg, #0ea5e9, #0284c7); }
+  .tbtn.play:disabled { opacity: .45; }
+  .tbtn.play.is-on { filter: brightness(1.06); }
+
+  /* =========================================================
+     CURSEURS (range)
+     ========================================================= */
+  input[type=range].range {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    cursor: pointer;
+    height: 42px;
+    margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+  }
+  input[type=range].range:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+  input[type=range].range::-webkit-slider-runnable-track {
+    height: 5px;
+    border-radius: 99px;
+    background: linear-gradient(to right, #0ea5e9 var(--pct, 50%), rgba(148,163,184,.28) var(--pct, 50%));
+  }
+  input[type=range].range::-moz-range-track {
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(148,163,184,.28);
+  }
+  input[type=range].range::-moz-range-progress {
+    height: 5px;
+    border-radius: 99px;
+    background: #0ea5e9;
+  }
+  input[type=range].range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 21px;
+    height: 21px;
+    margin-top: -8px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    border: 3px solid #0ea5e9;
+    box-shadow: 0 1px 5px rgba(0,0,0,.55);
+    transition: transform .1s;
+  }
+  input[type=range].range:active::-webkit-slider-thumb { transform: scale(1.15); }
+  input[type=range].range::-moz-range-thumb {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    border: 3px solid #0ea5e9;
+  }
+  input[type=range].range.progress { height: 28px; }
+  input[type=range].range.progress::-webkit-slider-runnable-track { height: 4px; }
+  input[type=range].range.progress::-webkit-slider-thumb {
+    width: 17px;
+    height: 17px;
+    margin-top: -6.5px;
+  }
+  input[type=range].range.progress::-moz-range-track { height: 4px; }
+  input[type=range].range.progress::-moz-range-progress { height: 4px; }
+
+  /* =========================================================
+     PANNEAU UNIFIÉ (mobile portrait par défaut)
+     ========================================================= */
+  #panel {
+    position: relative;
+    z-index: 10;
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel-bg);
+    border-top: 1px solid rgba(148,163,184,.20);
+    box-shadow: 0 -14px 34px rgba(0,0,0,.4);
+  }
+  .grabber {
+    width: 36px;
+    height: 4px;
+    margin: 7px auto 5px;
+    border-radius: 99px;
+    background: rgba(148,163,184,.35);
+    flex-shrink: 0;
+  }
+  .panel-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px 8px;
+    flex-shrink: 0;
+  }
+  .panel-tabs {
+    flex: 1 1 auto;
+    display: flex;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 12px;
+    background: rgba(2,6,23,.6);
+    border: 1px solid rgba(148,163,184,.12);
+  }
+  .tab {
+    flex: 1 1 0;
+    height: 38px;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: #94a3b8;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: .15s;
+  }
+  .tab:hover { color: #e2e8f0; }
+  .tab.is-active {
+    background: rgba(14,165,233,.2);
+    color: #e0f2fe;
+    box-shadow: inset 0 0 0 1px rgba(56,189,248,.48);
+  }
+  .tab svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .close-btn {
+    width: 38px;
+    height: 38px;
+    flex: 0 0 38px;
+    border-radius: 10px;
+    background: rgba(30,41,59,.85);
+    border: 1px solid rgba(148,163,184,.18);
+    color: #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: .15s;
+  }
+  .close-btn:hover { background: rgba(51,65,85,.95); color: #fff; }
+
   #advanced {
-    display: none;
-    /* P4 : un panneau ouvert ne doit jamais manger #stage — il défile
-       au lieu de pousser la partition hors de l'écran. */
-    max-height: min(46dvh, 420px);
+    height: min(302px, 41dvh);
+    padding: 4px 12px 12px;
     overflow-y: auto;
     overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56,189,248,.5) transparent;
   }
-  body.adv-open #advanced { display: grid; }
-  /* P1 : « ≥768 » NE SUFFIT PAS. Un téléphone en paysage fait 915×412 :
-     la largeur seule ouvrait le panneau ET supprimait #btnMore, rendant
-     le recollement impossible sur 412 px de haut (« ne sont pas
-     collapsable »). La hauteur devient obligatoire. */
-  @media (min-width: 768px) and (min-height: 560px){
-    #advanced { display: grid !important; }
-    #btnMore  { display: none !important; }
+  #advanced.acc-open { height: min(376px, 47dvh); }
+  #advanced::-webkit-scrollbar { width: 5px; }
+  #advanced::-webkit-scrollbar-thumb { background: rgba(56,189,248,.5); border-radius: 99px; }
+
+  .card {
+    flex-shrink: 0;
+    background: rgba(30,41,59,.42);
+    border: 1px solid rgba(148,163,184,.13);
+    border-radius: 13px;
+    padding: 8px 10px;
+  }
+  .lbl {
+    font-size: 10px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: #93a7c4;
+  }
+
+  /* --- Lecture --- */
+  .sec-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 26px;
+    margin-bottom: 3px;
+  }
+  .switch {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 26px;
+    padding: 3px 0;
+    font-size: 11px;
+    line-height: 1;
+    color: #a9bad0;
+    cursor: pointer;
+  }
+  .switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .switch .track {
+    width: 36px;
+    height: 21px;
+    border-radius: 99px;
+    background: rgba(71,85,105,.8);
+    position: relative;
+    flex-shrink: 0;
+    transition: .16s;
+  }
+  .switch .track::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,.45);
+    transition: .16s;
+  }
+  .switch input:checked + .track { background: #0ea5e9; }
+  .switch input:checked + .track::after { transform: translateX(15px); }
+  .switch input:focus-visible + .track { outline: 2px solid #38bdf8; outline-offset: 2px; }
+  .switch.is-disabled { opacity: .45; cursor: not-allowed; }
+  .speed-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 1px;
+  }
+  .speed-line .k { font-size: 11.5px; color: #b6c4d8; }
+  .speed-val {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: #8ea3bf;
+  }
+  .speed-val b { font-size: 12.5px; font-weight: 700; color: #fff; }
+  .speed-ctrl { display: flex; align-items: center; gap: 5px; }
+  .step-btn {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 11px;
+    background: rgba(30,41,59,.92);
+    border: 1px solid rgba(148,163,184,.22);
+    color: #e2e8f0;
+    font-size: 19px;
+    font-weight: 600;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: .14s;
+  }
+  .step-btn:hover { background: rgba(51,65,85,.95); border-color: rgba(148,163,184,.4); }
+  .step-btn:active { transform: translateY(1px); }
+  .kbd-line { display: none; }
+
+  /* --- Boucle A→B --- */
+  .loop-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 22px;
+    margin-bottom: 5px;
+  }
+  .status-chip {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+    padding: 3px 6px;
+    border-radius: 99px;
+    background: rgba(34,197,94,.15);
+    color: #86efac;
+    border: 1px solid rgba(34,197,94,.4);
+    line-height: 1;
+  }
+  .status-chip.off {
+    background: rgba(148,163,184,.1);
+    color: #94a3b8;
+    border-color: rgba(148,163,184,.25);
+  }
+  .link-btn {
+    margin-left: auto;
+    background: none;
+    border: 0;
+    color: #9fb4cf;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 6px 4px;
+    margin-right: -4px;
+    cursor: pointer;
+    border-radius: 6px;
+  }
+  .link-btn:hover { color: #fff; }
+  .link-btn:disabled { opacity: .35; cursor: default; }
+  .loop-row { display: flex; align-items: center; gap: 6px; }
+  .loop-arrow { color: #64748b; font-size: 14px; flex-shrink: 0; }
+  .field {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 42px;
+    min-width: 0;
+    padding: 0 28px 0 10px;
+    border-radius: 10px;
+    border: 1px solid rgba(148,163,184,.24);
+    background-color: rgba(30,41,59,.95);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    background-size: 12px;
+    color: #e2e8f0;
+    font-size: 12.5px;
+    font-weight: 500;
+    font-family: inherit;
+    outline: none;
+    cursor: pointer;
+  }
+  .field:focus { border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14,165,233,.2); }
+  .field:disabled { opacity: .5; cursor: not-allowed; }
+  .loop-row .field { flex: 1 1 0; }
+  .hint { margin: 5px 0 0; font-size: 10.5px; line-height: 1.35; color: #7d93af; }
+
+  /* --- Affichage (accordéon mobile) --- */
+  .acc { padding: 0; overflow: hidden; }
+  .acc-head {
+    width: 100%;
+    height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+  }
+  .acc-summary {
+    margin-left: auto;
+    font-size: 11px;
+    color: #9fb4cf;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .acc-chev {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    color: #94a3b8;
+    transition: transform .18s;
+  }
+  .acc-head[aria-expanded="true"] .acc-chev { transform: rotate(180deg); }
+  .acc-body {
+    padding: 0 10px 10px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .field-col label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 10.5px;
+    color: #93a7c4;
   }
 
   /* =========================================================
-     « AFFICHAGE » NE DOIT PAS PASSER INAPERÇU
+     PISTES / MÉLANGEUR
      ========================================================= */
+  #drawer {
+    height: min(296px, 40dvh);
+    min-height: 0;
+    padding: 4px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    overflow: hidden;
+  }
+  .tracks-actions { display: flex; gap: 6px; flex: 0 0 auto; }
+  .mini-btn {
+    flex: 1 1 0;
+    height: 34px;
+    border-radius: 9px;
+    background: rgba(30,41,59,.85);
+    border: 1px solid rgba(148,163,184,.18);
+    color: #d7e1ee;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: .14s;
+  }
+  .mini-btn:hover { background: rgba(51,65,85,.95); }
+  .track-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-right: 1px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(56,189,248,.5) transparent;
+  }
+  .track-list::-webkit-scrollbar { width: 4px; }
+  .track-list::-webkit-scrollbar-thumb { background: rgba(56,189,248,.5); border-radius: 99px; }
+  .track-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 42px;
+    padding: 0 3px;
+    border-radius: 9px;
+    flex-shrink: 0;
+  }
+  .track-row:hover { background: rgba(255,255,255,.035); }
+  .track-color { width: 4px; height: 26px; border-radius: 99px; flex-shrink: 0; }
+  .track-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    color: #dbe5f2;
+  }
+  .mx-btn {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    padding: 0;
+    border-radius: 9px;
+    background: rgba(30,41,59,.85);
+    border: 1px solid rgba(148,163,184,.16);
+    color: #8fa3bd;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: .13s;
+  }
+  .mx-btn svg { width: 14px; height: 14px; }
+  .mx-btn:hover { background: rgba(51,65,85,.95); color: #e2e8f0; }
+  .mx-btn:active { transform: translateY(1px); }
+  .mx-btn.is-on[data-act="eye"] { background: rgba(226,232,240,.16); color: #f8fafc; border-color: rgba(226,232,240,.5); }
+  .mx-btn.is-on[data-act="mute"] { background: rgba(249,115,22,.22); color: #fdba74; border-color: rgba(249,115,22,.65); }
+  .mx-btn.is-on[data-act="solo"] { background: rgba(34,197,94,.2); color: #86efac; border-color: rgba(34,197,94,.6); }
+  .mx-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .mx-spacer { width: 34px; flex: 0 0 34px; }
+  input[type=range].mx-vol {
+    flex: 0 0 82px;
+    width: 82px;
+    height: 34px;
+  }
+  input[type=range].mx-vol::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    margin-top: -5.5px;
+    border-width: 2px;
+  }
+  .mix-foot {
+    flex: 0 0 auto;
+    border-top: 1px solid rgba(148,163,184,.12);
+    padding-top: 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .mix-line { display: flex; align-items: center; gap: 7px; height: 27px; }
+  .mix-line .k { width: 64px; flex-shrink: 0; font-size: 10.5px; color: #93a7c4; }
+  input[type=range].range.mix-line-range,
+  .mix-line input[type=range].range { height: 27px; }
+  .mix-line input[type=range].range::-webkit-slider-thumb {
+    width: 18px;
+    height: 18px;
+    margin-top: -6.5px;
+  }
+  .mix-line .val {
+    width: 22px;
+    flex-shrink: 0;
+    text-align: right;
+    font-family: ui-monospace, monospace;
+    font-size: 10.5px;
+    color: #8ea3bf;
+  }
 
-  /* 1) Écran COURT et large (téléphone en paysage : 915×412) → les 3 sections
-        passent côte à côte. Il n'y a plus de 2ᵉ rangée, donc plus de contenu
-        sous la ligne de flottaison, donc AUCUN paramètre caché derrière un
-        défilement. Ligne de flottaison seule ne suffisait pas : avec 2
-        colonnes, la rangée 1 (≈139 px) + Affichage (≈102 px) = 277 px alors
-        que `max-height` n'autorise que 189 px.
-        `#advanced` (spécificité id 1-0-0) l'emporte sur `.sm:grid-cols-2`. */
-  @media (min-width: 640px) and (max-height: 559px){
-    #advanced{
+  /* =========================================================
+     KBD / TOASTS
+     ========================================================= */
+  .kbd {
+    font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 3px 5px;
+    border-radius: 4px;
+    background: rgba(148,163,184,.15);
+    border: 1px solid rgba(148,163,184,.25);
+    color: #cbd5e1;
+  }
+  .kbd-cap { margin-left: 3px; font-size: 10px; color: #7d93af; }
+
+  #toastBox {
+    position: fixed;
+    left: 50%;
+    top: 12px;
+    transform: translateX(-50%);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    max-width: calc(100vw - 24px);
+  }
+
+  /* =========================================================
+     ÉCRANS ÉTROITS : compacter la rangée de boutons
+     ========================================================= */
+  @media (max-width: 400px) {
+    .transport-main { padding-left: 8px; padding-right: 8px; }
+    .buttons-row { gap: 3px; }
+    .tgroup { gap: 2px; }
+    .tbtn { width: 38px; height: 38px; flex-basis: 38px; border-radius: 10px; }
+    .tbtn.play { width: 46px; height: 44px; flex-basis: 46px; }
+    .tbtn.play svg { width: 18px; height: 18px; }
+    .tsep { height: 22px; }
+  }
+  @media (max-width: 350px) {
+    .tbtn { width: 34px; height: 36px; flex-basis: 34px; }
+    .tbtn.play { width: 42px; height: 40px; flex-basis: 42px; }
+    .tbtn svg { width: 14px; height: 14px; }
+    .buttons-row { gap: 2px; }
+  }
+
+  /* =========================================================
+     MOBILE PAYSAGE (cible 915 × 412, règles courtes ≤ 559 px)
+     ========================================================= */
+  @media (min-width: 640px) and (max-height: 559px) {
+    #stage { flex-direction: row; }
+    #panel {
+      width: clamp(310px, 39vw, 360px);
+      flex: 0 0 auto;
+      height: 100%;
+      min-height: 0;
+      border-top: 0;
+      border-left: 1px solid rgba(148,163,184,.18);
+      box-shadow: -14px 0 34px rgba(0,0,0,.35);
+    }
+    .grabber { display: none; }
+    .panel-head { padding: 5px 10px 4px; }
+    #advanced {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+      padding: 0 10px 6px;
+      gap: 6px;
+      overflow-y: auto;
+    }
+    #advanced.acc-open { height: auto; }
+    #drawer {
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 0;
+      padding: 0 10px 6px;
+    }
+    .transport-main {
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+      padding:
+        7px
+        max(12px, env(safe-area-inset-right))
+        calc(7px + env(safe-area-inset-bottom, 0px))
+        max(12px, env(safe-area-inset-left));
+    }
+    .buttons-row { order: 1; flex: 0 0 auto; }
+    .progress-row { order: 2; flex: 1 1 auto; min-width: 0; }
+    .tspacer { display: none; }
+    #toastBox { top: 8px; }
+  }
+
+  /* =========================================================
+     DESKTOP (≥ 768 × 560) : grille transport / bande / partition+Pistes
+     ========================================================= */
+  @media (min-width: 768px) and (min-height: 560px) {
+    body {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-rows: auto auto minmax(0, 1fr);
+      height: 100dvh;
+    }
+    #transport {
+      grid-column: 1 / -1;
+      grid-row: 1;
+      border-top: 0;
+      border-bottom: 1px solid rgba(148,163,184,.16);
+    }
+    .transport-main {
+      flex-direction: row;
+      align-items: center;
+      gap: 16px;
+      padding: 9px 14px;
+    }
+    .buttons-row { order: 1; flex: 0 0 auto; }
+    .progress-row { order: 2; flex: 1 1 auto; min-width: 0; }
+    .tspacer { display: none; }
+
+    #stage, #panel { display: contents; }
+    .grabber, .panel-head { display: none !important; }
+
+    #advanced {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      padding-top: 8px;
-      padding-bottom: 8px;
+      gap: 10px;
+      height: auto;
+      max-height: none;
+      overflow: visible;
+      padding: 10px 14px;
+      background: var(--panel-bg);
+      border-bottom: 1px solid rgba(148,163,184,.16);
     }
-  }
-
-  /* 2) Filet de sécurité : SI le contenu défile quand même, la scrollbar doit
-        être impossible à manquer. `#advanced` n'avait AUCUN style → scrollbar
-        par défaut, quasi invisible sur le fond sombre. On n'utilise PAS
-        `.thin-scroll` : elle est volontairement discrète pour la partition. */
-  #advanced{ scrollbar-width: thin; scrollbar-color: #38bdf8 rgba(148,163,184,.16); }
-  #advanced::-webkit-scrollbar{ width: 12px; }
-  #advanced::-webkit-scrollbar-track{ background: rgba(148,163,184,.14); border-radius: 99px; }
-  #advanced::-webkit-scrollbar-thumb{
-    background: linear-gradient(180deg,#38bdf8,#0284c7);
-    border-radius: 99px; border: 3px solid transparent; background-clip: padding-box;
-  }
-  #advanced::-webkit-scrollbar-thumb:hover{
-    background: linear-gradient(180deg,#7dd3fc,#0ea5e9); background-clip: padding-box;
-  }
-
-  .kbd{
-    font: 600 10px/1 ui-monospace, monospace; padding: 3px 5px; border-radius: 4px;
-    background: rgba(148,163,184,.15); border: 1px solid rgba(148,163,184,.25); color:#cbd5e1;
-  }
-  .btn-ctl{
-    display:inline-flex; align-items:center; justify-content:center;
-    height:38px; min-width:38px; padding:0 9px; border-radius:10px;
-    background: rgba(30,41,59,.9); border:1px solid rgba(148,163,184,.18);
-    color:#e2e8f0; transition:.15s; user-select:none;
-  }
-  .btn-ctl:hover{ background: rgba(51,65,85,.95); border-color: rgba(148,163,184,.35); }
-  .btn-ctl:active{ transform: translateY(1px); }
-  .btn-ctl.is-on{ background: rgba(14,165,233,.20); border-color: rgba(56,189,248,.65); color:#7dd3fc; }
-  .btn-ctl:disabled{ opacity:.38; cursor:not-allowed; }
-  /* P3 : la rangée de transport compte 8 enfants (6 boutons + Play +
-     le groupe Mélangeur/Réglages) = 428 px utiles. À 412 px — la
-     largeur CSS d'un Pixel 7a en portrait — elle débordait et rognait
-     #btnMore (dernier enfant), rendant les réglages inatteignables.
-     On resserre sous 480 px ; `flex-wrap` sur la rangée (index.html)
-     reste le filet de sécurité : rien n'est JAMAIS coupé, au pire la
-     groupe de droite passe sur une 2ᵉ ligne. */
-  @media (max-width: 480px){
-    .btn-ctl:not(.btn-primary){ min-width:36px; padding:0 7px; }
-  }
-  .btn-primary{
-    height:44px; min-width:52px; border-radius:12px;
-    background: linear-gradient(180deg,#0ea5e9,#0284c7); border:1px solid rgba(56,189,248,.5);
-    color:#fff; box-shadow: 0 4px 14px rgba(2,132,199,.35);
-  }
-  .btn-primary:hover{ filter:brightness(1.08); }
-  .field{
-    background: rgba(30,41,59,.9); border:1px solid rgba(148,163,184,.22);
-    color:#e2e8f0; border-radius:9px; height:34px; padding:0 8px; font-size:13px; outline:none;
-  }
-  .field:focus{ border-color:#0ea5e9; box-shadow:0 0 0 3px rgba(14,165,233,.2); }
-  .lbl{ font-size:10px; letter-spacing:.09em; text-transform:uppercase; color:#94a3b8; font-weight:700; }
-
-  /* =========================================================
-     MÉLANGEUR (tiroir) — MEMBRE DU FLEX #stage
-     Il ne recouvre JAMAIS l'interface : quand il est ouvert,
-     #viewport rétrocède (largeur sur desktop, hauteur sur mobile).
-     Fermeture manuelle uniquement (✕ / Échap) → pas de backdrop.
-     ========================================================= */
-  #drawer{
-    display:none;
-    flex-direction:column;
-    flex-shrink:0;
-    min-height:0;
-    background:#0f172a;
-    height:46vh;                       /* mobile : panneau bas, la partition rétrécit */
-    /* P2 : 46vh est mesuré sur le VUEXORD, pas sur #stage. Quand
-       transport + #advanced mangent la hauteur, le tiroir débordait de
-       #stage et son bas passait sous #transport (inaccessible). Il ne
-       peut désormais jamais dépasser 46 % de ce que #stage offre. */
-    max-height:46%;
-    overflow-y:auto;
-    overscroll-behavior:contain;
-    border-top:1px solid rgba(148,163,184,.16);
-  }
-  body.drawer-open #drawer{ display:flex; }
-  @media (min-width: 768px){
-    #drawer{
-      height:auto;
-      max-height:none;                 /* colonne : hauteur pilotée par le contenu */
-      width:340px;                     /* desktop : colonne de droite */
-      border-top:0;
-      border-left:1px solid rgba(148,163,184,.16);
+    #advanced.acc-open { height: auto; }
+    #pane { grid-column: 1; grid-row: 3; min-width: 0; min-height: 0; }
+    #drawer {
+      grid-column: 2;
+      grid-row: 3;
+      width: 360px;
+      height: auto;
+      max-height: none;
+      min-height: 0;
+      padding: 10px 12px 12px;
+      overflow: hidden;
+      background: var(--panel-bg);
+      border-left: 1px solid rgba(148,163,184,.16);
+      gap: 6px;
     }
-  }
-
-  /* Liste des pistes — le scroll est piloté par la hauteur d'écran, pas la
-     largeur (cf. BUGFIX-TOTAL.md §7 : un téléphone en paysage fait 915×412).
-     · Grand écran haut : seule la liste défile, en-tête/libellés/pied fixes.
-     · Téléphone (portrait ou paysage court ≤559px) : AUCUNE scrollbar interne ;
-       le tiroir entier devient le seul conteneur swipable (toutes les pistes
-       accessibles au pouce). `flex-grow` remplit si peu de pistes,
-       `flex-shrink:0` interdit l'écrasement → au-delà, c'est #drawer qui défile. */
-  #trackList{ flex:1 1 auto; min-height:0; overflow-y:auto; }
-  @media (max-width: 767.98px), (max-height: 559px){
-    #trackList{ flex:1 0 auto; min-height:auto; overflow:visible; }
-    #drawer{
-      -webkit-overflow-scrolling:touch;   /* défilement tactile fluide (Android) */
-      touch-action:pan-y;                 /* le glissement vertical est garanti */
+    .acc-head {
+      height: 26px;
+      padding: 0 10px;
+      cursor: default;
+      pointer-events: none;
     }
-    /* L'en-tête « Mélangeur ✕ » reste accessible pendant le swipe : solidement
-       arrimé en haut du tiroir (fond opaque, sinon le contenu passe au travers). */
-    #drawer > :first-child{
-      position:sticky; top:0; z-index:2;
-      background:#0f172a;
-    }
+    .acc-summary, .acc-chev { display: none; }
+    .acc-body { padding: 0 10px 10px; }
+    .kbd-line { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+    #toastBox { top: 78px; }
   }
-
-  /* états affichés / mute / solo */
-  .mx-btn{
-    display:inline-flex; align-items:center; justify-content:center;
-    width:26px; height:26px; flex-shrink:0; border-radius:8px;
-    background:rgba(30,41,59,.85); border:1px solid rgba(148,163,184,.16);
-    color:#94a3b8; transition:.13s; cursor:pointer;
-  }
-  .mx-btn:hover{ background:rgba(51,65,85,.95); color:#e2e8f0; }
-  .mx-btn:active{ transform:translateY(1px); }
-  .mx-btn.is-on[data-act="eye"] { background:rgba(226,232,240,.16); color:#f8fafc; border-color:rgba(226,232,240,.50); }
-  .mx-btn.is-on[data-act="mute"]{ background:rgba(249,115,22,.22);   color:#fdba74; border-color:rgba(249,115,22,.65); }
-  .mx-btn.is-on[data-act="solo"]{ background:rgba(34,197,94,.20);    color:#86efac; border-color:rgba(34,197,94,.60); }
-  .mx-btn:disabled{ opacity:.35; cursor:not-allowed; }
-
-  /* faders par piste */
-  .mx-vol{ height:14px; width:74px; flex-shrink:0; min-width:0; }
-  @media (max-width: 480px){ .mx-vol{ width:96px; } }
 
   /* compte à rebours 4-3-2-1 (overlay de démarrage, cf. app.js showCountIn) */
-  #countInNum.pop{ animation: countInPop 260ms ease-out; }
-  @keyframes countInPop{
-    from{ transform:scale(1.45); opacity:0; }
-    to  { transform:scale(1);    opacity:1; }
+  #countInNum.pop { animation: countInPop 260ms ease-out; }
+  @keyframes countInPop {
+    from { transform: scale(1.45); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
   }
