@@ -37,7 +37,7 @@
 <!-- JSZip : bonus d'analyse du conteneur .gp (zip) -->
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 
-<link rel="stylesheet" href="css/styles.css?v=1.5.0">
+<link rel="stylesheet" href="css/styles.css?v=1.5.1">
 </head>
 
 <body class="bg-slate-950 text-slate-200 antialiased selection:bg-sky-500/30" data-view="portrait">
@@ -64,6 +64,30 @@
        TOASTS (position pilotée par css/styles.css selon le format)
        ========================================================= -->
   <div id="toastBox" aria-live="polite"></div>
+
+  <!-- =========================================================
+       CONFIRMATION DE SORTIE (retour Android / bouton navigateur)
+       ========================================================= -->
+  <div id="exitDialog"
+       class="fixed inset-0 z-[95] hidden items-center justify-center bg-slate-950/70 p-5 backdrop-blur-sm"
+       role="dialog" aria-modal="true" aria-labelledby="exitDialogTitle" aria-describedby="exitDialogDesc">
+    <div class="w-full max-w-sm rounded-2xl border border-white/10 bg-slate-900 p-5 shadow-2xl">
+      <h2 id="exitDialogTitle" class="text-base font-semibold text-white">Quitter GP8 Player ?</h2>
+      <p id="exitDialogDesc" class="mt-2 text-sm leading-relaxed text-slate-400">
+        Voulez-vous vraiment quitter l'application ?
+      </p>
+      <div class="mt-5 flex gap-2.5">
+        <button id="btnExitStay" type="button"
+                class="flex-1 rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-400 focus:outline-none focus:ring-2 focus:ring-sky-400/60">
+          Rester
+        </button>
+        <button id="btnExitLeave" type="button"
+                class="flex-1 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/20 focus:outline-none focus:ring-2 focus:ring-rose-400/50">
+          Quitter
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- =========================================================
        1. BARRE DE TRANSPORT (bas sur mobile, haut sur desktop)
@@ -347,13 +371,13 @@
        Un tag déplacé casse le chargement : `node tools/load-smoke.js`
        vérifie l'ordre déclaré dans index.html ET l'exécution complète. -->
   <!-- Cache-busting : incrémenter ?v=… à chaque release (même version que l'asset). -->
-  <script src="js/core.js?v=1.5.0"></script>            <!-- config + helpers ($, safe, clamp) -->
-  <script src="js/audio-sync.js?v=1.5.0"></script>      <!-- <audio> HTML5 caché -->
-  <script src="js/embedded-audio.js?v=1.5.0"></script>  <!-- JSZip : audio embarqué du .gp -->
-  <script src="js/mix-sync.js?v=1.5.0"></script>        <!-- synthé alphaTab (maître) + <audio> (esclave) -->
-  <script src="js/repeat-oracle.js?v=1.5.0"></script>   <!-- traversées = points GPIF (RC-1) -->
-  <script src="js/player.js?v=1.5.0"></script>          <!-- wrapper alphaTab : mélangeur, boucle, affichage -->
-  <script src="js/samples.js?v=1.5.0"></script>         <!-- découverte des fichiers d'exemple -->
-  <script src="js/app.js?v=1.5.0"></script>             <!-- interface, panneau, raccourcis, boot() -->
+  <script src="js/core.js?v=1.5.1"></script>            <!-- config + helpers ($, safe, clamp) -->
+  <script src="js/audio-sync.js?v=1.5.1"></script>      <!-- <audio> HTML5 caché -->
+  <script src="js/embedded-audio.js?v=1.5.1"></script>  <!-- JSZip : audio embarqué du .gp -->
+  <script src="js/mix-sync.js?v=1.5.1"></script>        <!-- synthé alphaTab (maître) + <audio> (esclave) -->
+  <script src="js/repeat-oracle.js?v=1.5.1"></script>   <!-- traversées = points GPIF (RC-1) -->
+  <script src="js/player.js?v=1.5.1"></script>          <!-- wrapper alphaTab : mélangeur, boucle, affichage -->
+  <script src="js/samples.js?v=1.5.1"></script>         <!-- découverte des fichiers d'exemple -->
+  <script src="js/app.js?v=1.5.1"></script>             <!-- interface, panneau, raccourcis, boot() -->
 </body>
 </html>

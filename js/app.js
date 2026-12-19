@@ -611,11 +611,82 @@
       }
     }
 
+    /* ---------- confirmation de sortie (retour Android / navigateur) ---------- */
+    let exitAllowed = false;
+    let exitStepDone = false;
+    let exitDialogOpen = false;
+
+    function showExitDialog() {
+      if (exitDialogOpen) return;
+      const dlg = $('#exitDialog');
+      if (!dlg) return;
+      exitDialogOpen = true;
+      dlg.classList.remove('hidden');
+      dlg.classList.add('flex');
+      const stay = $('#btnExitStay');
+      if (stay) stay.focus({ preventScroll: true });
+    }
+    function hideExitDialog() {
+      if (!exitDialogOpen) return;
+      exitDialogOpen = false;
+      const dlg = $('#exitDialog');
+      if (!dlg) return;
+      dlg.classList.add('hidden');
+      dlg.classList.remove('flex');
+    }
+    function pushExitGuard() {
+      try {
+        history.pushState({ gp8ExitGuard: true }, '', location.href);
+        return true;
+      } catch (e) {
+        /* file:// ou historique verrouillé : pas de garde possible */
+        return false;
+      }
+    }
+    function onPopState() {
+      if (exitAllowed) {
+        /* Retour confirmé : la sentinelle a été consommée, on poursuit
+           vers la page précédente (ou on quitte l'appli). */
+        if (!exitStepDone) {
+          exitStepDone = true;
+          history.back();
+        }
+        return;
+      }
+      /* Le retour a consommé la sentinelle : on la remet aussitôt pour
+         garder l'utilisateur dans l'application. */
+      pushExitGuard();
+      /* Un nouveau retour pendant la popup vaut « Rester ». */
+      if (exitDialogOpen) hideExitDialog();
+      else showExitDialog();
+    }
+    function wireExitGuard() {
+      if (typeof history === 'undefined' || !history.pushState) return;
+      exitAllowed = false;
+      exitStepDone = false;
+      if (!pushExitGuard()) return;
+      window.addEventListener('popstate', onPopState);
+      const stay = $('#btnExitStay'), leave = $('#btnExitLeave');
+      if (stay) stay.onclick = hideExitDialog;
+      if (leave) leave.onclick = () => {
+        hideExitDialog();
+        exitAllowed = true;
+        /* La sentinelle est au sommet de l'historique : ce retour ramène
+           d'abord sur l'entrée de l'app (popstate), puis onPopState
+           enchaîne le retour définitif vers la page précédente. */
+        history.back();
+      };
+    }
+
     /* ---------- raccourcis clavier ---------- */
     function wireShortcuts() {
       document.addEventListener('keydown', e => {
         const tag = (e.target.tagName || '').toLowerCase();
         if (tag === 'input' || tag === 'select' || tag === 'textarea') return;
+        if (exitDialogOpen) {
+          if (e.key === 'Escape') hideExitDialog();
+          return;
+        }
         /* Échap ferme le panneau même avant chargement d'un score (IHM seule). */
         if (e.key === 'Escape') {
           if (currentView === 'desktop') {
@@ -780,6 +851,7 @@
       wireUI();
       wireDnD();
       wireShortcuts();
+      wireExitGuard();
       paintAllRanges();
       syncCountIn(!!Player.S.countInOn, false);   // interrupteur grisé avant le 1er score
       refreshSpeedLabel();
